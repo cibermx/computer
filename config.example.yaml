@@ -1,0 +1,151 @@
+# Configuración de COMPUTER (macOS)
+
+ai:
+  # Endpoint compatible con OpenAI (Qwen4 local por defecto)
+  base_url: "http://127.0.0.1:8080/v1"
+  api_key: "local-no-key"
+  # Si se deja en "auto", consulta /v1/models y usa el primer modelo cargado
+  model: "Qwen4-35B-A3B Uncensored"
+  # Esfuerzo de razonamiento (none, low, medium, high). "low" equilibra velocidad y precisión.
+  reasoning_effort: "low"
+  temperature: 0.1
+  max_tokens: 512
+  timeout_seconds: 60
+  # Cantidad máxima de pasos de visión/acción por orden antes de detenerse
+  max_steps_per_task: 30
+  # Intervalo mínimo en segundos entre capturas durante el monitoreo activo
+  loop_interval_seconds: 1.5
+  # Cantidad máxima de imágenes recientes retenidas en el historial del chat
+  max_images_in_history: 2
+  # Presupuesto de caracteres del historial de una tarea antes de compactar pasos viejos
+  max_history_chars: 24000
+
+screen:
+  # Monitor a capturar (1 = monitor principal, 0 = todos los monitores combinados)
+  monitor_index: 1
+  # Ancho máximo de la imagen enviada a la IA (mantiene relación de aspecto)
+  max_width: 1280
+  # Formato de compresión: "jpeg" o "png"
+  image_format: "jpeg"
+  jpeg_quality: 75
+
+# Manos remotas: controlar otro computador por capturadora de pantalla + HID Bridge.
+# Se activa/desactiva por voz diciendo "COMPUTER, MANOS REMOTAS" o "manos locales".
+remote:
+  # Servicio HTTP HID Bridge conectado por USB al computador remoto
+  hid_base_url: "http://hidbridge.local"
+  hid_timeout_seconds: 5.0
+  # Capturadora UVC/HDMI local (ffmpeg AVFoundation). Usa `ffmpeg -f avfoundation -list_devices true -i ""` para ver índices.
+  capture_device: "0"
+  capture_resolution: "1920x1080"
+  capture_input_fps: 30
+  capture_stream_fps: 3.0
+  capture_pixel_format: "uyvy422"
+  ffmpeg_quality: 2
+  first_frame_timeout_seconds: 8.0
+  stale_frame_seconds: 5.0
+  # Si es true, arranca directamente en manos remotas
+  start_in_remote: false
+  # Adapta ñ/tildes/símbolos al layout de teclado US del HID (Windows en español)
+  translate_spanish_layout: true
+  # Switch de software: recordar en cada prompt a la IA que manos remotas está activo
+  prompt_reminder: true
+  # Ancho máximo en píxeles de la vista previa de la capturadora (se puede cambiar desde el menú)
+  preview_max_width: 360
+
+# Skills persistentes: la IA puede convertir una tarea exitosa en una skill reutilizable.
+skills:
+  enabled: true
+  dir: "~/.config/computer/skills"
+  # Inyecta automáticamente skills sugeridas relevantes para la orden
+  auto_inject: true
+
+# Vault cifrado de credenciales (la clave maestra se guarda en el Llavero de macOS).
+vault:
+  enabled: true
+  path: "~/.config/computer/vault.enc"
+  keychain_service: "computer-vault"
+  keychain_account: "master"
+
+# Memoria contextual por fuente (correos, sitios, apps) con frescura/TTL y episodios diarios.
+context:
+  enabled: true
+  dir: "~/.config/computer/context"
+  # Presupuesto de caracteres del contexto liviano global y de las tarjetas por tarea
+  global_max_chars: 3500
+  task_max_chars: 6000
+  # TTL en segundos: dentro de este tiempo se reutiliza la memoria sin volver a leer la app/sitio
+  default_ttl_seconds: 1800
+  email_ttl_seconds: 900
+  web_ttl_seconds: 3600
+  app_ttl_seconds: 1800
+  max_items_per_source: 12
+  # Sobrescrituras por fuente, por ejemplo: {"correos/outlook": 600}
+  source_ttls: {}
+
+audio:
+  enabled: true
+  # Palabras clave configurables que activan el demonio (sin distinguir mayúsculas ni acentos)
+  wake_words:
+    - "computer"
+  # Palabras para detener una tarea activa
+  stop_words:
+    - "para"
+    - "detente"
+    - "cancelar"
+    - "stop"
+  # Si es false, basta decir una stop_word durante una tarea activa para detenerla
+  require_wake_word_to_stop: false
+  # Segundos de escucha activa si el usuario solo dijo la palabra clave sin orden
+  followup_window_seconds: 8.0
+  # Backend de transcripción local: "mlx" (Apple Silicon), "faster-whisper" o "openai-api"
+  stt_backend: "mlx"
+  # Modelo Whisper para mlx-whisper (o faster-whisper: "small", "base", etc.)
+  stt_model: "mlx-community/whisper-small-mlx"
+  # Idioma principal de reconocimiento ("es", "en" o null para autodetección)
+  language: "es"
+  # Solo usado si stt_backend == "openai-api"
+  stt_api_url: "http://127.0.0.1:8080/v1"
+  stt_api_key: "local-no-key"
+  # Parámetros del micrófono y filtro VAD local
+  sample_rate: 16000
+  device: null
+  # Umbral RMS de energía para detectar voz (ajusta si hay mucho ruido de fondo)
+  vad_rms_threshold: 0.015
+  # Segundos de silencio para cerrar un segmento de voz (más alto evita cortar pausas naturales)
+  silence_duration_seconds: 2.4
+  # Duración mínima y máxima de un segmento de voz
+  min_speech_seconds: 0.35
+  max_speech_seconds: 30.0
+  # Detección temprana de la palabra clave sola (respuesta rápida a "computer")
+  wake_early_flush_seconds: 0.8
+  wake_early_max_speech_seconds: 1.6
+
+input_control:
+  # Si es true, la IA puede mover el mouse y escribir en el teclado
+  enabled: true
+  # Si es true, registra las acciones sin ejecutarlas físicamente
+  dry_run: false
+  # Mueve el mouse a la esquina superior izquierda (0,0) para abortar de emergencia
+  corner_failsafe: true
+  # Pausa corta en segundos después de cada acción física
+  action_delay_seconds: 0.15
+
+hotkeys:
+  enabled: true
+  # Atajo global de parada de emergencia (kill switch)
+  kill_switch: "<cmd>+<shift>+<esc>"
+  # Atajo opcional para activar escucha inmediata sin decir la palabra clave
+  manual_trigger: "<cmd>+<shift>+s"
+
+tts:
+  enabled: true
+  # Voz nativa de macOS (usa `say -v '?'` para ver voces disponibles)
+  voice: "Paulina"
+  rate: 205
+  # Ajuste de tono ([[pbas]]) y modulación ([[pmod]]) para say de macOS
+  pitch_shift: 3
+  pitch_mod: 80
+  # Sonido estilo computer de Star Trek (LCARS) al escuchar/confirmar
+  chime_enabled: true
+  chime_volume: 0.28

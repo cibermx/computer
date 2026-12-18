@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>COMPUTER — Cómo funciona por dentro</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b1120;
+      --surface: #121b2f;
+      --surface-2: #18243e;
+      --border: #263859;
+      --text: #e8eefc;
+      --muted: #9db0d1;
+      --amber: #f5b441;
+      --cyan: #38d9f5;
+      --green: #2ecc71;
+      --purple: #a78bfa;
+      --rose: #fb7185;
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --surface-2: #eef3fa;
+        --border: #d5dfef;
+        --text: #101a2e;
+        --muted: #4b5d7a;
+        --amber: #c97f0a;
+        --cyan: #0284c7;
+        --green: #16a34a;
+        --purple: #7c3aed;
+        --rose: #e11d48;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    /* Header estilo LCARS limpio */
+    header {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--amber);
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+    }
+
+    .badge-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #0e162a;
+      border: 2px solid var(--amber);
+      display: grid;
+      place-items: center;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.65rem;
+      letter-spacing: 0.04em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+
+    .pill.amber { color: var(--amber); }
+    .pill.green { color: var(--green); }
+    .pill.purple { color: var(--purple); }
+
+    section {
+      margin-top: 24px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--amber);
+      letter-spacing: 0.02em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .mini-card h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-card p, .mini-card li {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .mini-card ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    strong { color: var(--text); }
+
+    code {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 0.84em;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 680px;
+    }
+
+    .note-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border-left: 4px solid var(--cyan);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    summary::after {
+      content: "▾";
+      color: var(--amber);
+      font-size: 1.1rem;
+    }
+
+    details[open] summary::after { content: "▴"; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--amber); font-weight: 600; }
+    td { color: var(--muted); }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <!-- ENCABEZADO -->
+    <header>
+      <div class="badge-icon" aria-hidden="true">
+        <svg viewBox="0 0 36 36" style="width:36px;height:36px;min-width:0">
+          <ellipse cx="18" cy="10" rx="8" ry="8" fill="#f2f6ff"/>
+          <ellipse cx="18" cy="10" rx="3" ry="3" fill="none" stroke="#0e162a" stroke-width="1.3"/>
+          <rect x="16" y="17" width="4" height="5" fill="#f2f6ff"/>
+          <rect x="15" y="21" width="6" height="10" rx="2" fill="#f2f6ff"/>
+          <line x1="16" y1="24" x2="8" y2="20" stroke="#f2f6ff" stroke-width="2"/>
+          <line x1="20" y1="24" x2="28" y2="20" stroke="#f2f6ff" stroke-width="2"/>
+          <rect x="5" y="16" width="4" height="18" rx="2" fill="#f2f6ff"/>
+          <rect x="27" y="16" width="4" height="18" rx="2" fill="#f2f6ff"/>
+        </svg>
+      </div>
+      <div>
+        <h1>COMPUTER — Arquitectura y Funcionamiento</h1>
+        <p class="subtitle">
+          Demonio local en macOS que escucha por voz filtrada, observa tu pantalla con IA de visión (Qwen4 local),
+          navega internet, recuerda tus notas y controla mouse, teclado y overlays.
+        </p>
+        <div class="pills">
+          <span class="pill amber">Python 3.13 + Lanzador C nativo</span>
+          <span class="pill">macOS AppKit / Quartz</span>
+          <span class="pill green">mlx-whisper (Apple Silicon)</span>
+          <span class="pill purple">Qwen4 Visión (127.0.0.1)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. LENGUAJE Y EMPAQUETADO -->
+    <section>
+      <h2>1. Lenguaje y cómo vive en macOS</h2>
+      <div class="grid-3">
+        <article class="mini-card">
+          <h3>🐍 Núcleo en Python 3.13</h3>
+          <p>Toda la lógica de audio, visión, IA, web, memoria y control está escrita en <strong>Python</strong> (gestionado con <code>uv</code> y validado con <code>pydantic</code>).</p>
+        </article>
+        <article class="mini-card">
+          <h3>⚙️ Lanzador nativo en C</h3>
+          <p><code>/Applications/COMPUTER.app</code> compila un binario Mach-O en <strong>C</strong> (<code>clang</code>) que embebe <code>Python.framework</code> directamente.</p>
+          <p>Así macOS atribuye <strong>Accesibilidad, Micrófono, Pantalla y Red local</strong> directamente a <code>COMPUTER.app</code> (sin abrir <code>Python.app</code>).</p>
+        </article>
+        <article class="mini-card">
+          <h3>🧠 IA configurable (OpenAI API)</h3>
+          <p>Se conecta por HTTP a cualquier modelo con visión y <em>tool calling</em>. Por defecto usa tu servidor local <strong>Qwen4-35B-A3B</strong> en <code>127.0.0.1:8080/v1</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. DIAGRAMA PRINCIPAL DEL CICLO -->
+    <section>
+      <h2>2. Ciclo completo: de espera silenciosa a agente activo</h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 940 315" role="img" aria-label="Diagrama de flujo del ciclo completo de COMPUTER">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#9db0d1"/>
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f5b441"/>
+            </marker>
+            <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38d9f5"/>
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2ecc71"/>
+            </marker>
+          </defs>
+
+          <!-- Zona IDLE -->
+          <rect x="12" y="16" width="235" height="278" rx="14" fill="#18243e" stroke="#263859" stroke-dasharray="6 4"/>
+          <text x="28" y="40" fill="#9db0d1" font-size="12" font-weight="700">MODO IDLE (0 TOKENS A LA IA)</text>
+
+          <rect x="30" y="58" width="198" height="64" rx="10" fill="#121b2f" stroke="#38d9f5" stroke-width="1.5"/>
+          <text x="129" y="83" text-anchor="middle" fill="#e8eefc" font-size="13" font-weight="700">1. Micrófono + VAD local</text>
+          <text x="129" y="103" text-anchor="middle" fill="#9db0d1" font-size="11">sounddevice · RMS · 1.3s silencio</text>
+
+          <line x1="129" y1="122" x2="129" y2="152" stroke="#9db0d1" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <rect x="30" y="155" width="198" height="68" rx="10" fill="#121b2f" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="129" y="180" text-anchor="middle" fill="#e8eefc" font-size="13" font-weight="700">2. Whisper + Palabra clave</text>
+          <text x="129" y="200" text-anchor="middle" fill="#9db0d1" font-size="11">mlx-whisper busca "computer"</text>
+
+          <text x="129" y="256" text-anchor="middle" fill="#fb7185" font-size="11" font-weight="600">Sin palabra clave → se descarta local</text>
+
+          <!-- Flecha activación -->
+          <line x1="228" y1="189" x2="282" y2="189" stroke="#f5b441" stroke-width="2.2" marker-end="url(#arrow-amber)"/>
+          <text x="255" y="177" text-anchor="middle" fill="#f5b441" font-size="10" font-weight="700">Chirp</text>
+
+          <!-- Zona ACTIVE -->
+          <rect x="285" y="16" width="642" height="278" rx="14" fill="#18243e" stroke="#f5b441" stroke-width="1.4"/>
+          <text x="304" y="40" fill="#f5b441" font-size="12" font-weight="700">MODO ACTIVE — ENTERPRISE VOLANDO + HUD EN PANTALLA</text>
+
+          <!-- Observar -->
+          <rect x="306" y="64" width="176" height="78" rx="10" fill="#121b2f" stroke="#38d9f5" stroke-width="1.5"/>
+          <text x="394" y="88" text-anchor="middle" fill="#e8eefc" font-size="13" font-weight="700">3. Observar pantalla</text>
+          <text x="394" y="107" text-anchor="middle" fill="#9db0d1" font-size="11">mss → 1280px JPEG</text>
+          <text x="394" y="124" text-anchor="middle" fill="#38d9f5" font-size="10.5">Omite si fue web/memoria o sin diff</text>
+
+          <line x1="482" y1="103" x2="518" y2="103" stroke="#38d9f5" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
+
+          <!-- Pensar -->
+          <rect x="521" y="64" width="184" height="78" rx="10" fill="#121b2f" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="613" y="88" text-anchor="middle" fill="#e8eefc" font-size="13" font-weight="700">4. Pensar (Qwen4)</text>
+          <text x="613" y="107" text-anchor="middle" fill="#9db0d1" font-size="11">prompt.md + memory + hoy</text>
+          <text x="613" y="124" text-anchor="middle" fill="#a78bfa" font-size="10.5">Máx. 2 imágenes recientes</text>
+
+          <line x1="705" y1="103" x2="738" y2="103" stroke="#f5b441" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+          <!-- Actuar -->
+          <rect x="741" y="64" width="168" height="78" rx="10" fill="#121b2f" stroke="#f5b441" stroke-width="1.5"/>
+          <text x="825" y="88" text-anchor="middle" fill="#e8eefc" font-size="13" font-weight="700">5. Actuar (Tools)</text>
+          <text x="825" y="107" text-anchor="middle" fill="#9db0d1" font-size="11">Mouse, teclado, apps,</text>
+          <text x="825" y="124" text-anchor="middle" fill="#9db0d1" font-size="11">web, memoria, overlays</text>
+
+          <!-- Loop volver a observar -->
+          <path d="M 825 142 L 825 182 L 394 182 L 394 146" fill="none" stroke="#38d9f5" stroke-width="1.8" marker-end="url(#arrow-cyan)"/>
+          <text x="610" y="174" text-anchor="middle" fill="#38d9f5" font-size="11" font-weight="600">
+            Si aún no termina: espera a que termine TTS (cola FIFO) y repite paso
+          </text>
+
+          <!-- Finalizar -->
+          <rect x="306" y="210" width="603" height="64" rx="10" fill="#121b2f" stroke="#2ecc71" stroke-width="1.6"/>
+          <text x="607" y="236" text-anchor="middle" fill="#2ecc71" font-size="13" font-weight="700">
+            6. Al llamar done() → Ticket verde ✓ + Respuesta breve por voz + Guarda en daily/YYYY-MM-DD.md → Vuelve a IDLE
+          </text>
+          <text x="607" y="257" text-anchor="middle" fill="#9db0d1" font-size="11">
+            Parada inmediata en cualquier momento: decir "detente / para / basta", Cmd+Shift+Esc o mouse a esquina (0,0)
+          </text>
+
+          <line x1="870" y1="142" x2="870" y2="207" stroke="#2ecc71" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 3. AUDIO Y VISIÓN EN DETALLE -->
+    <section>
+      <h2>3. Cómo detecta el audio y cómo ve la pantalla</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin:0 0 10px;color:var(--green);font-size:1rem;">🎙️ Pipeline de Audio (100 % local)</h3>
+          <svg viewBox="0 0 430 155" style="min-width:0" role="img" aria-label="Pipeline de audio local">
+            <rect x="4" y="10" width="122" height="52" rx="8" fill="#18243e" stroke="#2ecc71"/>
+            <text x="65" y="32" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">Micrófono 16kHz</text>
+            <text x="65" y="49" text-anchor="middle" fill="#9db0d1" font-size="10">bloques 100 ms</text>
+
+            <line x1="126" y1="36" x2="152" y2="36" stroke="#9db0d1" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+            <rect x="155" y="10" width="122" height="52" rx="8" fill="#18243e" stroke="#f5b441"/>
+            <text x="216" y="32" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">VAD por RMS</text>
+            <text x="216" y="49" text-anchor="middle" fill="#9db0d1" font-size="10">ignora si TTS habla</text>
+
+            <line x1="277" y1="36" x2="303" y2="36" stroke="#9db0d1" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+            <rect x="306" y="10" width="120" height="52" rx="8" fill="#18243e" stroke="#a78bfa"/>
+            <text x="366" y="32" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">mlx-whisper</text>
+            <text x="366" y="49" text-anchor="middle" fill="#9db0d1" font-size="10">GPU Apple Silicon</text>
+
+            <line x1="366" y1="62" x2="366" y2="92" stroke="#9db0d1" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+            <rect x="4" y="95" width="422" height="50" rx="8" fill="#18243e" stroke="#38d9f5"/>
+            <text x="215" y="117" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">Filtro de Comandos (sin tildes ni mayúsculas)</text>
+            <text x="215" y="135" text-anchor="middle" fill="#9db0d1" font-size="10">
+              "computer" → abre ventana de 18 s + sonido | "detente/para" → cancela | resto → ignorado
+            </text>
+          </svg>
+          <div class="note-bar">
+            <strong>Anti-eco:</strong> mientras habla <code>say</code> o suena un tono sintetizado en <code>numpy</code>, el micrófono se silencia para que no se autoactive.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 10px;color:var(--cyan);font-size:1rem;">👁️ Visión, Coordenadas Retina y Ahorro</h3>
+          <svg viewBox="0 0 430 155" style="min-width:0" role="img" aria-label="Pipeline de visión y coordenadas">
+            <rect x="4" y="10" width="128" height="52" rx="8" fill="#18243e" stroke="#38d9f5"/>
+            <text x="68" y="32" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">Captura mss</text>
+            <text x="68" y="49" text-anchor="middle" fill="#9db0d1" font-size="10">Resize 1280px JPEG</text>
+
+            <line x1="132" y1="36" x2="156" y2="36" stroke="#9db0d1" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+            <rect x="159" y="10" width="124" height="52" rx="8" fill="#18243e" stroke="#f5b441"/>
+            <text x="221" y="32" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">Diff 160×100</text>
+            <text x="221" y="49" text-anchor="middle" fill="#9db0d1" font-size="10">En wait, salta si igual</text>
+
+            <line x1="283" y1="36" x2="307" y2="36" stroke="#9db0d1" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+            <rect x="310" y="10" width="116" height="52" rx="8" fill="#18243e" stroke="#a78bfa"/>
+            <text x="368" y="32" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">Base64 → IA</text>
+            <text x="368" y="49" text-anchor="middle" fill="#9db0d1" font-size="10">Solo últimas 2 imgs</text>
+
+            <rect x="4" y="95" width="422" height="50" rx="8" fill="#18243e" stroke="#2ecc71"/>
+            <text x="215" y="117" text-anchor="middle" fill="#e8eefc" font-size="11.5" font-weight="700">Mapeo de Coordenadas [0..1000] → Puntos Lógicos macOS</text>
+            <text x="215" y="135" text-anchor="middle" fill="#9db0d1" font-size="10">
+              x_real = left + (x / 1000) × ancho_lógico · Independiente de escala Retina 2x
+            </text>
+          </svg>
+          <div class="note-bar">
+            <strong>Sin capturas innecesarias:</strong> tras usar búsqueda web o memoria, el siguiente paso sigue solo en texto (0 imágenes extra).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ACCIONES, OVERLAYS, MEMORIA Y VOZ -->
+    <section>
+      <h2>4. Control de entrada, Overlays, Web, Memoria y Voz</h2>
+      <div class="grid-2">
+        <article class="mini-card">
+          <h3>🖱️ Mouse, Teclado y Seguridad</h3>
+          <ul>
+            <li><strong>Mouse y atajos:</strong> <code>pynput</code> + Quartz (<code>CGEvent</code>) para <code>click</code>, <code>move_mouse</code>, <code>drag</code>, <code>scroll</code> y <code>press_key</code>.</li>
+            <li><strong>Escritura sin perder espacios/tildes:</strong> <code>type_text</code> copia a <code>pbcopy</code>, envía <code>Cmd+V</code> con Quartz y restaura tu portapapeles anterior.</li>
+            <li><strong>Abrir apps:</strong> <code>open_app</code> resuelve nombres cortos (ej. <em>Brave → Brave Browser</em>) con <code>open -a</code>.</li>
+            <li><strong>Seguridad:</strong> requiere permiso de <strong>Accesibilidad</strong>, incluye parada por esquina <code>(0,0)</code> y <code>Cmd+Shift+Esc</code>.</li>
+          </ul>
+        </article>
+
+        <article class="mini-card">
+          <h3>✨ Overlays Click-Through y Enterprise</h3>
+          <ul>
+            <li><strong>Ventana fantasma:</strong> <code>NSWindow</code> transparente con <code>ignoresMouseEvents=True</code> (no bloquea clics ni roba foco).</li>
+            <li><strong>Invisible para la IA:</strong> usa <code>NSWindowSharingNone</code> para no salir en las capturas que analiza Qwen4.</li>
+            <li><strong>Indicadores:</strong> Enterprise animado en la barra de menú, barra HUD superior, mira en clics, <code>draw_overlay</code>, ticket verde <code>✓</code> al terminar y <code>enterprise_flyby</code>.</li>
+          </ul>
+        </article>
+
+        <article class="mini-card">
+          <h3>🌐 Web + 🗣️ Voz sin cortes</h3>
+          <ul>
+            <li><strong>Agente web:</strong> <code>web_search</code> (<code>ddgs</code>), <code>web_fetch</code> (<code>httpx</code> + <code>BeautifulSoup</code>) y <code>open_url</code>.</li>
+            <li><strong>Voz FIFO:</strong> <code>MacOSTTS</code> usa un hilo con cola (<code>say -v Paulina [[pbas +3]][[pmod 80]]</code>) para que la visión nunca corte una frase a la mitad.</li>
+            <li><strong>Tonos locales:</strong> sintetizados en tiempo real con <code>numpy</code> + <code>sounddevice</code> (trino agudo al escuchar, grave al cerrar).</li>
+          </ul>
+        </article>
+
+        <article class="mini-card">
+          <h3>📝 Prompt editable y Memoria en 2 niveles</h3>
+          <ul>
+            <li><strong>Prompt:</strong> <code>~/.config/computer/prompt.md</code> (se recarga en cada orden sin reiniciar).</li>
+            <li><strong>Memoria importante:</strong> <code>~/.config/computer/memory.md</code> (preferencias y datos permanentes; <code>memory_append</code> / <code>memory_update</code>).</li>
+            <li><strong>Memoria diaria:</strong> <code>~/.config/computer/daily/YYYY-MM-DD.md</code> registra automáticamente cada tarea del día y responde <em>"¿qué hiciste hoy?"</em>.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. MAPA DE ARCHIVOS (DESPLEGABLE COMPACTO) -->
+    <section>
+      <details>
+        <summary>📂 Mapa rápido de archivos del proyecto (clic para desplegar)</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Archivo</th>
+              <th>Responsabilidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>src/computer/daemon.py</code></td><td>Orquestador central: une audio, visión, herramientas, overlays, TTS y memoria diaria.</td></tr>
+            <tr><td><code>src/computer/audio.py</code></td><td>Micrófono, VAD local por RMS, transcripción <code>mlx-whisper</code> y filtro de palabra clave.</td></tr>
+            <tr><td><code>src/computer/screen.py</code></td><td>Captura <code>mss</code>, compresión JPEG, miniatura de cambios y coordenadas Retina.</td></tr>
+            <tr><td><code>src/computer/vision_ai.py</code></td><td>Cliente OpenAI-compatible (Qwen4), poda de imágenes y definición de herramientas.</td></tr>
+            <tr><td><code>src/computer/input_control.py</code></td><td>Mouse, teclado, escritura vía <code>pbcopy</code>+Quartz, <code>open_app</code> y permiso de Accesibilidad.</td></tr>
+            <tr><td><code>src/computer/overlay.py</code></td><td>Ventana <code>NSWindow</code> transparente click-through (HUD, miras, recuadros, ✓ y Enterprise).</td></tr>
+            <tr><td><code>src/computer/tts.py</code> / <code>sounds.py</code></td><td>Cola FIFO de voz nativa (<code>say</code>) y tonos sintetizados estilo Star Trek en <code>numpy</code>.</td></tr>
+            <tr><td><code>src/computer/memory.py</code> / <code>web.py</code></td><td>Prompt editable, memoria importante/diaria y herramientas de búsqueda/lectura web.</td></tr>
+            <tr><td><code>src/computer/menubar.py</code></td><td>Ícono animado en la barra de menú, menú de configuración en caliente y chequeo de IA.</td></tr>
+            <tr><td><code>scripts/install_macos_app.sh</code></td><td>Compila el lanzador en C con <code>Python.framework</code> e instala <code>/Applications/COMPUTER.app</code>.</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <footer>
+      COMPUTER · Ejecutándose localmente en macOS · Configuración en <code>~/.config/computer/</code>
+    </footer>
+  </main>
+</body>
+</html>

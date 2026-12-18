@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "computer"
+version = "0.1.0"
+description = "COMPUTER: demonio local para macOS con escucha por voz filtrada, monitoreo de pantalla con IA de visión y control de mouse y teclado."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "ddgs>=9.16.1",
+    "httpx>=0.27.0",
+    "mss>=9.0.1",
+    "numpy>=1.26.0",
+    "openai>=1.50.0",
+    "pillow>=10.4.0",
+    "pydantic>=2.9.0",
+    "pynput>=1.7.7",
+    "pyobjc-framework-Quartz>=10.3; sys_platform == 'darwin'",
+    "pyyaml>=6.0.2",
+    "rich>=13.9.0",
+    "rumps>=0.4.0; sys_platform == 'darwin'",
+    "sounddevice>=0.5.0",
+    "typer>=0.12.5",
+]
+
+[project.optional-dependencies]
+mlx = [
+    "mlx-whisper>=0.4.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+faster-whisper = [
+    "faster-whisper>=1.0.3",
+]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+computer = "computer.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/computer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
