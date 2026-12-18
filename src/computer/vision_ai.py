@@ -86,6 +86,46 @@ AGENT_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "zoom_locate",
+            "description": "Localiza con precisión un elemento pequeño: recorta una región aproximada de la pantalla, la amplía y devuelve sus coordenadas normalizadas globales [0,1000]. Úsalo antes de click para celdas, botones pequeños o iconos.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "region_x": {"type": "number", "minimum": 0, "maximum": 1000, "description": "Esquina superior izquierda aproximada de la región"},
+                    "region_y": {"type": "number", "minimum": 0, "maximum": 1000},
+                    "region_width": {"type": "number", "minimum": 8, "maximum": 1000, "default": 300},
+                    "region_height": {"type": "number", "minimum": 8, "maximum": 1000, "default": 300},
+                    "target": {"type": "string", "description": "Descripción clara del elemento a localizar dentro del recorte"},
+                },
+                "required": ["region_x", "region_y", "region_width", "region_height", "target"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "zoom_click",
+            "description": "Localiza un elemento pequeño con recorte+zoom y hace clic en él en un solo paso. Recomendado para celdas de Sudoku, botones pequeños e iconos; verifica si la pantalla cambió tras el clic.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "region_x": {"type": "number", "minimum": 0, "maximum": 1000},
+                    "region_y": {"type": "number", "minimum": 0, "maximum": 1000},
+                    "region_width": {"type": "number", "minimum": 8, "maximum": 1000, "default": 300},
+                    "region_height": {"type": "number", "minimum": 8, "maximum": 1000, "default": 300},
+                    "target": {"type": "string"},
+                    "button": {"type": "string", "enum": ["left", "right", "middle"], "default": "left"},
+                    "clicks": {"type": "integer", "minimum": 1, "maximum": 3, "default": 1},
+                    "enter": {"type": "boolean", "default": False},
+                    "verify": {"type": "boolean", "default": True, "description": "Capturar después del clic para avisar si no hubo cambio visual"},
+                },
+                "required": ["region_x", "region_y", "region_width", "region_height", "target"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "click",
             "description": "Hace clic con el mouse en las coordenadas normalizadas [0, 1000].",
             "parameters": {

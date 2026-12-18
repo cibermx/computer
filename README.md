@@ -36,6 +36,12 @@ Local macOS daemon that combines locally filtered microphone wake-word listening
 - The AI has `chat_write` to post messages in the chat window without ending the task; `speak` and the `done` summary are also shown as text in chat mode.
 - Closing the chat window automatically restores normal voice output.
 
+## Zoom for precise clicks
+
+- `zoom_locate` crops an approximate region, upscales it, asks the vision AI for the center of a described target inside the crop, and maps coordinates back to full-screen `[0,1000]`.
+- `zoom_click` does the same and clicks the located point (with optional `enter` and visual change verification).
+- Recommended for small cells/buttons/icons; measured on a real 4K Sudoku screenshot: full-screen error was hundreds of pixels, crop+2× zoom reduced it to ~1 px.
+
 ## Coordinate auto-calibration
 
 - The menu bar includes **Calibrar coordenadas (juego)**.

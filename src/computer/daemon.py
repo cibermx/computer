@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import io
 import logging
 import queue
 import re
@@ -9,6 +11,8 @@ import threading
 import time
 from pathlib import Path
 from typing import Callable
+
+from PIL import Image
 
 from computer.audio import AudioListener, VoiceEvent, normalize_text
 from computer.calibration import (
@@ -20,7 +24,7 @@ from computer.calibration import (
     point_distance_px,
     target_radius_px,
 )
-from computer.config import ComputerConfig
+from computer.config import ComputerConfig, ScreenConfig
 from computer.context import ContextStore
 from computer.hotkeys import HotkeyManager
 from computer.input_control import FailsafeTriggeredError, InputController
@@ -37,7 +41,13 @@ from computer.remote import (
     RemoteScreenCapturer,
     parse_remote_control_command,
 )
-from computer.screen import ScreenCapturer, ScreenFrame, frame_difference
+from computer.screen import (
+    MonitorGeometry,
+    ScreenCapturer,
+    ScreenFrame,
+    build_screen_frame,
+    frame_difference,
+)
 from computer.skills import (
     Skill,
     build_skill_content,
@@ -860,6 +870,89 @@ class ComputerDaemon:
     def _calibrate_point(self, x: float, y: float) -> tuple[float, float]:
         return apply_calibration(x, y, self.config.calibration)
 
+    def _zoom_locate(
+        self, frame: ScreenFrame | None, args: dict
+    ) -> tuple[str, tuple[float, float] | None]:
+        """Recorta una región, la amplía y pide a la IA un punto dentro del recorte."""
+        if frame is None:
+            return "ERROR: no hay captura de pantalla disponible para zoom.", None
+        try:
+            rx = float(args.get("region_x", 0))
+            ry = float(args.get("region_y", 0))
+            rw = float(args.get("region_width", 300))
+            rh = float(args.get("region_height", 300))
+        except Exception:
+            return "ERROR: región de zoom inválida.", None
+        rx = max(0.0, min(1000.0, rx))
+        ry = max(0.0, min(1000.0, ry))
+        rw = min(rw, 1000.0 - rx)
+        rh = min(rh, 1000.0 - ry)
+        if rw < 8.0 or rh < 8.0:
+            return "ERROR: la región de zoom es demasiado pequeña.", None
+        target = str(args.get("target", "")).strip() or "el elemento solicitado"
+        try:
+            raw_b64 = frame.data_uri.split(",", 1)[1]
+            raw = base64.b64decode(raw_b64)
+            img = Image.open(io.BytesIO(raw)).convert("RGB")
+        except Exception as exc:
+            return f"ERROR al decodificar la captura para zoom: {exc}", None
+        iw, ih = img.size
+        if iw <= 0 or ih <= 0:
+            return "ERROR: captura vacía para zoom.", None
+        x0 = int(round(rx / 1000.0 * iw))
+        y0 = int(round(ry / 1000.0 * ih))
+        x1 = int(round((rx + rw) / 1000.0 * iw))
+        y1 = int(round((ry + rh) / 1000.0 * ih))
+        # Margen de contexto alrededor de la región
+        mx = max(16, int(round((x1 - x0) * 0.06)))
+        my = max(16, int(round((y1 - y0) * 0.06)))
+        x0 = max(0, x0 - mx)
+        y0 = max(0, y0 - my)
+        x1 = min(iw, x1 + mx)
+        y1 = min(ih, y1 + my)
+        if x1 - x0 < 2 or y1 - y0 < 2:
+            return "ERROR: recorte de zoom inválido.", None
+        crop = img.crop((x0, y0, x1, y1))
+        cw, ch = crop.size
+        long_side = max(cw, ch)
+        if long_side < 1600:
+            scale = min(3.0, 1600.0 / float(long_side))
+        elif long_side > 2200:
+            scale = 2200.0 / float(long_side)
+        else:
+            scale = 1.0
+        if scale != 1.0:
+            crop = crop.resize(
+                (max(1, int(round(cw * scale))), max(1, int(round(ch * scale)))),
+                Image.Resampling.LANCZOS,
+            )
+        crop_cfg = ScreenConfig(
+            monitor_index=0,
+            max_width=0,
+            image_format="jpeg",
+            jpeg_quality=88,
+        )
+        crop_frame = build_screen_frame(
+            crop, crop_cfg, MonitorGeometry(0, 0, crop.width, crop.height)
+        )
+        description = f"En este recorte ampliado de la pantalla, localiza el centro de: {target}"
+        try:
+            point = self.vision.estimate_point(crop_frame, description)
+        except Exception as exc:
+            return f"ERROR al consultar la IA para zoom: {exc}", None
+        if point is None:
+            return f"ERROR: la IA no pudo localizar {target!r} en el recorte.", None
+        cx, cy = point
+        full_x = (x0 + (cx / 1000.0) * (x1 - x0)) / float(iw) * 1000.0
+        full_y = (y0 + (cy / 1000.0) * (y1 - y0)) / float(ih) * 1000.0
+        full_x = max(0.0, min(1000.0, full_x))
+        full_y = max(0.0, min(1000.0, full_y))
+        return (
+            f"Punto localizado con zoom: x={full_x:.1f}, y={full_y:.1f} "
+            f"(normalizado [0,1000]). Recorte usado: ({rx:.0f},{ry:.0f},{rw:.0f},{rh:.0f}).",
+            (full_x, full_y),
+        )
+
     def start_auto_calibration(self) -> tuple[CalibrationSession | None, str]:
         """Inicia el juego de calibración de coordenadas en la pantalla local."""
         with self._lock:
@@ -1091,8 +1184,14 @@ class ComputerDaemon:
         skills_note = self._build_skills_note(goal)
         context_note = self._build_context_note(goal)
 
+        zoom_hint = (
+            "Para objetivos pequeños o difíciles de acertar (celdas, botones pequeños, iconos), "
+            "usa zoom_locate/zoom_click con una región aproximada en lugar de click directo. "
+            "Después de un clic importante, verifica que la pantalla cambió."
+        )
+
         def _combined_system_note() -> str | None:
-            parts: list[str] = []
+            parts: list[str] = [zoom_hint]
             chat_note = self._chat_system_note()
             if chat_note:
                 parts.append(chat_note)
@@ -1436,6 +1535,55 @@ class ComputerDaemon:
             dur_val = float(dur) if dur is not None else None
             self.overlay.show_effect(eff, label=label, duration_s=dur_val)  # type: ignore[arg-type]
             return f"Efecto visual mostrado: {eff}", False, 0.0
+
+        if name == "zoom_locate":
+            out, _point = self._zoom_locate(frame, args)
+            return out, False, None
+
+        if name == "zoom_click":
+            out, point = self._zoom_locate(frame, args)
+            if point is None:
+                return out, False, None
+            nx, ny = self._calibrate_point(point[0], point[1])
+            button = str(args.get("button", "left"))
+            clicks = int(args.get("clicks", 1))
+            lx, ly = frame.geometry.normalized_to_logical(nx, ny)
+            self.overlay.highlight_point(lx, ly, label="Zoom clic", duration_s=1.8)
+            self.overlay.show_status(f"COMPUTER · Clic zoom en ({lx}, {ly})")
+            click_out = str(
+                self.input_ctrl.click(
+                    frame.geometry,
+                    x=nx,
+                    y=ny,
+                    button=button,
+                    clicks=clicks,
+                )
+            )
+            if click_out.strip().startswith("ERROR"):
+                return click_out, False, None
+            extras: list[str] = []
+            if bool(args.get("enter", False)):
+                key_out = str(self.input_ctrl.press_key("enter"))
+                if not key_out.strip().startswith("ERROR"):
+                    extras.append("Enter presionado.")
+            if bool(args.get("verify", True)) and not self.config.input_control.dry_run:
+                time.sleep(0.35)
+                try:
+                    new_frame = self.screen.capture()
+                    diff = frame_difference(frame, new_frame)
+                    if diff >= 0.25:
+                        extras.append(f"Cambio visual detectado (diff={diff:.2f}).")
+                    else:
+                        extras.append(
+                            "ADVERTENCIA: no se detectó cambio visual tras el clic; "
+                            "puede haber fallado o la interfaz no cambió."
+                        )
+                except Exception as exc:
+                    logger.debug("No se pudo verificar cambio visual tras zoom_click: %s", exc)
+            return (
+                f"{out} Clic realizado en ({nx:.1f}, {ny:.1f}) con zoom. "
+                + " ".join(extras)
+            ).strip(), False, None
 
         if name == "click":
             nx, ny = self._calibrate_point(

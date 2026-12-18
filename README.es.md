@@ -36,6 +36,12 @@ Demonio local para macOS que combina escucha por micrófono filtrada localmente,
 - La IA dispone de `chat_write` para escribir mensajes en la ventana de chat sin terminar la tarea; `speak` y el resumen de `done` también se muestran por escrito en modo chat.
 - Las respuestas de voz normales vuelven automáticamente al cerrar la ventana de chat.
 
+## Zoom para clics precisos
+
+- `zoom_locate` recorta una región aproximada, la amplía, le pide a la IA de visión el centro de un objetivo descrito dentro del recorte y transforma la coordenada de vuelta a pantalla completa `[0,1000]`.
+- `zoom_click` hace lo mismo y hace clic en el punto localizado (con opción `enter` y verificación de cambio visual).
+- Recomendado para celdas/botones/iconos pequeños; medido con una captura real de Sudoku 4K: el error a pantalla completa era de cientos de píxeles y con recorte + zoom 2× bajó a ~1 px.
+
 ## Auto-calibración de coordenadas
 
 - En la barra de menú está **Calibrar coordenadas (juego)**.
