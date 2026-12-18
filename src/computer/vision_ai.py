@@ -96,6 +96,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
                     "region_width": {"type": "number", "minimum": 8, "maximum": 1000, "default": 300},
                     "region_height": {"type": "number", "minimum": 8, "maximum": 1000, "default": 300},
                     "target": {"type": "string", "description": "Descripción clara del elemento a localizar dentro del recorte"},
+                    "auto_pan": {"type": "boolean", "default": True, "description": "Si no aparece en el recorte, escanear la pantalla por mosaicos"},
                 },
                 "required": ["region_x", "region_y", "region_width", "region_height", "target"],
             },
@@ -118,6 +119,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
                     "clicks": {"type": "integer", "minimum": 1, "maximum": 3, "default": 1},
                     "enter": {"type": "boolean", "default": False},
                     "verify": {"type": "boolean", "default": True, "description": "Capturar después del clic para avisar si no hubo cambio visual"},
+                    "auto_pan": {"type": "boolean", "default": True, "description": "Si no aparece en el recorte, escanear la pantalla por mosaicos"},
                 },
                 "required": ["region_x", "region_y", "region_width", "region_height", "target"],
             },
@@ -625,7 +627,9 @@ class VisionAgentClient:
         prompt = (
             f"Observa la captura. {description}. "
             "Devuelve SOLO un objeto JSON con las coordenadas normalizadas [0, 1000] del centro "
-            'del botón: {"x": 123, "y": 456}. No agregues texto extra.'
+            'del objetivo: {"found": true, "x": 123, "y": 456}. '
+            'Si el objetivo NO aparece claramente en la imagen, devuelve {"found": false}. '
+            "No agregues texto extra."
         )
         messages = [
             {

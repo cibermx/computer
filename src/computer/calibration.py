@@ -172,12 +172,16 @@ def parse_point_response(text: str) -> tuple[float, float] | None:
     candidates: list[str] = [raw]
     for match in re.finditer(r"\{[^{}]*\}", raw, flags=re.DOTALL):
         candidates.append(match.group(0))
+    if re.search(r"\bnot found\b|no (?:está|esta|encontrado|se encontr[oó])", raw, flags=re.IGNORECASE):
+        return None
     for candidate in candidates:
         try:
             data = json.loads(candidate)
         except Exception:
             continue
         if isinstance(data, dict):
+            if data.get("found") is False:
+                return None
             if "x" in data and "y" in data:
                 try:
                     x = float(data["x"])

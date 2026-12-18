@@ -870,6 +870,51 @@ class ComputerDaemon:
     def _calibrate_point(self, x: float, y: float) -> tuple[float, float]:
         return apply_calibration(x, y, self.config.calibration)
 
+    def _locate_in_px_box(
+        self,
+        img: Image.Image,
+        box: tuple[int, int, int, int],
+        target: str,
+    ) -> tuple[float, float] | None:
+        """Recorta una caja en píxeles, la amplía y devuelve el punto en [0,1000] global."""
+        iw, ih = img.size
+        x0, y0, x1, y1 = box
+        x0 = max(0, min(iw - 1, x0))
+        y0 = max(0, min(ih - 1, y0))
+        x1 = max(x0 + 1, min(iw, x1))
+        y1 = max(y0 + 1, min(ih, y1))
+        crop = img.crop((x0, y0, x1, y1))
+        cw, ch = crop.size
+        long_side = max(cw, ch)
+        if long_side < 1600:
+            scale = min(3.0, 1600.0 / float(long_side))
+        elif long_side > 2200:
+            scale = 2200.0 / float(long_side)
+        else:
+            scale = 1.0
+        if scale != 1.0:
+            crop = crop.resize(
+                (max(1, int(round(cw * scale))), max(1, int(round(ch * scale)))),
+                Image.Resampling.LANCZOS,
+            )
+        crop_cfg = ScreenConfig(
+            monitor_index=0,
+            max_width=0,
+            image_format="jpeg",
+            jpeg_quality=88,
+        )
+        crop_frame = build_screen_frame(
+            crop, crop_cfg, MonitorGeometry(0, 0, crop.width, crop.height)
+        )
+        description = f"En este recorte ampliado de la pantalla, localiza el centro de: {target}"
+        point = self.vision.estimate_point(crop_frame, description)
+        if point is None:
+            return None
+        cx, cy = point
+        full_x = (x0 + (cx / 1000.0) * (x1 - x0)) / float(iw) * 1000.0
+        full_y = (y0 + (cy / 1000.0) * (y1 - y0)) / float(ih) * 1000.0
+        return max(0.0, min(1000.0, full_x)), max(0.0, min(1000.0, full_y))
+
     def _zoom_locate(
         self, frame: ScreenFrame | None, args: dict
     ) -> tuple[str, tuple[float, float] | None]:
@@ -903,55 +948,62 @@ class ComputerDaemon:
         y0 = int(round(ry / 1000.0 * ih))
         x1 = int(round((rx + rw) / 1000.0 * iw))
         y1 = int(round((ry + rh) / 1000.0 * ih))
-        # Margen de contexto alrededor de la región
+        # Margen de contexto alrededor de la región inicial
         mx = max(16, int(round((x1 - x0) * 0.06)))
         my = max(16, int(round((y1 - y0) * 0.06)))
-        x0 = max(0, x0 - mx)
-        y0 = max(0, y0 - my)
-        x1 = min(iw, x1 + mx)
-        y1 = min(ih, y1 + my)
-        if x1 - x0 < 2 or y1 - y0 < 2:
-            return "ERROR: recorte de zoom inválido.", None
-        crop = img.crop((x0, y0, x1, y1))
-        cw, ch = crop.size
-        long_side = max(cw, ch)
-        if long_side < 1600:
-            scale = min(3.0, 1600.0 / float(long_side))
-        elif long_side > 2200:
-            scale = 2200.0 / float(long_side)
-        else:
-            scale = 1.0
-        if scale != 1.0:
-            crop = crop.resize(
-                (max(1, int(round(cw * scale))), max(1, int(round(ch * scale)))),
-                Image.Resampling.LANCZOS,
-            )
-        crop_cfg = ScreenConfig(
-            monitor_index=0,
-            max_width=0,
-            image_format="jpeg",
-            jpeg_quality=88,
-        )
-        crop_frame = build_screen_frame(
-            crop, crop_cfg, MonitorGeometry(0, 0, crop.width, crop.height)
-        )
-        description = f"En este recorte ampliado de la pantalla, localiza el centro de: {target}"
+        box = (max(0, x0 - mx), max(0, y0 - my), min(iw, x1 + mx), min(ih, y1 + my))
         try:
-            point = self.vision.estimate_point(crop_frame, description)
+            point = self._locate_in_px_box(img, box, target)
         except Exception as exc:
             return f"ERROR al consultar la IA para zoom: {exc}", None
-        if point is None:
-            return f"ERROR: la IA no pudo localizar {target!r} en el recorte.", None
-        cx, cy = point
-        full_x = (x0 + (cx / 1000.0) * (x1 - x0)) / float(iw) * 1000.0
-        full_y = (y0 + (cy / 1000.0) * (y1 - y0)) / float(ih) * 1000.0
-        full_x = max(0.0, min(1000.0, full_x))
-        full_y = max(0.0, min(1000.0, full_y))
-        return (
-            f"Punto localizado con zoom: x={full_x:.1f}, y={full_y:.1f} "
-            f"(normalizado [0,1000]). Recorte usado: ({rx:.0f},{ry:.0f},{rw:.0f},{rh:.0f}).",
-            (full_x, full_y),
-        )
+        if point is not None:
+            return (
+                f"Punto localizado con zoom: x={point[0]:.1f}, y={point[1]:.1f} "
+                f"(normalizado [0,1000]). Recorte usado: ({rx:.0f},{ry:.0f},{rw:.0f},{rh:.0f}).",
+                point,
+            )
+
+        # Cámara virtual: si el recorte inicial no contiene el objetivo, recorrer la pantalla
+        # por mosaicos solapados 3x3 y buscar en cada uno.
+        auto_pan = bool(args.get("auto_pan", True))
+        if auto_pan:
+            cols = rows = 3
+            overlap = 0.2
+            tile_w = 1000.0 / (1.0 + (cols - 1) * (1.0 - overlap))
+            tile_h = 1000.0 / (1.0 + (rows - 1) * (1.0 - overlap))
+            step_x = tile_w * (1.0 - overlap)
+            step_y = tile_h * (1.0 - overlap)
+            self._log(f"Zoom: {target!r} no apareció en el recorte; escaneando por mosaicos...")
+            total_tiles = cols * rows
+            tile_idx = 0
+            for row in range(rows):
+                for col in range(cols):
+                    tile_idx += 1
+                    tx = col * step_x
+                    ty = row * step_y
+                    tw = min(tile_w, 1000.0 - tx)
+                    th = min(tile_h, 1000.0 - ty)
+                    tbox = (
+                        int(round(tx / 1000.0 * iw)),
+                        int(round(ty / 1000.0 * ih)),
+                        int(round((tx + tw) / 1000.0 * iw)),
+                        int(round((ty + th) / 1000.0 * ih)),
+                    )
+                    try:
+                        tpoint = self._locate_in_px_box(img, tbox, target)
+                    except Exception:
+                        continue
+                    if tpoint is not None:
+                        return (
+                            f"Punto localizado con zoom (mosaico {tile_idx}/{total_tiles}): "
+                            f"x={tpoint[0]:.1f}, y={tpoint[1]:.1f} (normalizado [0,1000]). "
+                            f"Recorte usado: ({tx:.0f},{ty:.0f},{tw:.0f},{th:.0f}).",
+                            tpoint,
+                        )
+            return (
+                f"ERROR: la IA no pudo localizar {target!r} tras escanear la pantalla por mosaicos."
+            ), None
+        return f"ERROR: la IA no pudo localizar {target!r} en el recorte.", None
 
     def start_auto_calibration(self) -> tuple[CalibrationSession | None, str]:
         """Inicia el juego de calibración de coordenadas en la pantalla local."""

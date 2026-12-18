@@ -39,6 +39,7 @@ Demonio local para macOS que combina escucha por micrófono filtrada localmente,
 ## Zoom para clics precisos
 
 - `zoom_locate` recorta una región aproximada, la amplía, le pide a la IA de visión el centro de un objetivo descrito dentro del recorte y transforma la coordenada de vuelta a pantalla completa `[0,1000]`.
+- Si el objetivo no está en el recorte inicial, `auto_pan` (activo por defecto) recorre la pantalla en una cuadrícula de mosaicos solapados 3×3 (cámara virtual) hasta encontrarlo.
 - `zoom_click` hace lo mismo y hace clic en el punto localizado (con opción `enter` y verificación de cambio visual).
 - Recomendado para celdas/botones/iconos pequeños; medido con una captura real de Sudoku 4K: el error a pantalla completa era de cientos de píxeles y con recorte + zoom 2× bajó a ~1 px.
 

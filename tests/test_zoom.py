@@ -37,14 +37,17 @@ class _FakeInput:
 
 
 class _FakeVision:
-    def __init__(self, point=None):
+    def __init__(self, point=None, responses=None):
         self.point = point
+        self.responses = list(responses) if responses is not None else None
         self.frames: list[ScreenFrame] = []
         self.descriptions: list[str] = []
 
     def estimate_point(self, frame, description):
         self.frames.append(frame)
         self.descriptions.append(description)
+        if self.responses is not None:
+            return self.responses.pop(0) if self.responses else None
         return self.point
 
 
@@ -133,11 +136,36 @@ def test_zoom_locate_handles_missing_point(tmp_path: Path) -> None:
                 "region_width": 300,
                 "region_height": 300,
                 "target": "botón",
+                "auto_pan": False,
             },
         ),
         frame,
     )
     assert out.startswith("ERROR")
+
+
+def test_zoom_locate_auto_pans_tiles_when_initial_crop_fails(tmp_path: Path) -> None:
+    daemon, frame = _bare_daemon(tmp_path)
+    # Primer recorte no lo encuentra; el primer mosaico (esquina superior izquierda) sí.
+    daemon.vision = _FakeVision(responses=[None, (500.0, 500.0)])
+    out, _, _ = daemon._execute_action(
+        PlannedAction(
+            call_id="1",
+            name="zoom_locate",
+            arguments={
+                "region_x": 0,
+                "region_y": 0,
+                "region_width": 300,
+                "region_height": 300,
+                "target": "botón perdido",
+                "auto_pan": True,
+            },
+        ),
+        frame,
+    )
+    assert "mosaico 1/9" in out
+    assert "Punto localizado" in out
+    assert len(daemon.vision.frames) == 2
 
 
 def test_zoom_click_clicks_located_point_and_verifies_change(tmp_path: Path) -> None:

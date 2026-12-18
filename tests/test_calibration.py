@@ -66,6 +66,10 @@ def _bare_daemon(tmp_path: Path) -> ComputerDaemon:
 
 
 def test_parse_point_response_variants() -> None:
+    assert parse_point_response('{"found": true, "x": 123, "y": 456}') == (123.0, 456.0)
+    assert parse_point_response('{"found": false}') is None
+    assert parse_point_response('{"found": false, "x": 10, "y": 20}') is None
+    assert parse_point_response("No se encontró el objetivo") is None
     assert parse_point_response('{"x": 123, "y": 456}') == (123.0, 456.0)
     assert parse_point_response('Aquí está: {"x": 100, "y": 900} gracias') == (100.0, 900.0)
     assert parse_point_response('{"x": 1200, "y": -50}') == (1000.0, 0.0)
