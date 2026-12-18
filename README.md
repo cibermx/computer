@@ -36,6 +36,15 @@ Local macOS daemon that combines locally filtered microphone wake-word listening
 - The AI has `chat_write` to post messages in the chat window without ending the task; `speak` and the `done` summary are also shown as text in chat mode.
 - Closing the chat window automatically restores normal voice output.
 
+## Coordinate auto-calibration
+
+- The menu bar includes **Calibrar coordenadas (juego)**.
+- It shows a fullscreen calibration window with one large target button in each corner (top-left, top-right, bottom-right, bottom-left).
+- For each target, COMPUTER captures the screen, asks the vision AI for the normalized coordinates `[0,1000]` of the button, tries to click it, and records the error.
+- It fits a per-axis affine correction (`x_scale`, `x_offset`, `y_scale`, `y_offset`) and stores it in the `calibration:` section of `config.yaml` only if the fit is reasonable and improves the error.
+- All future `click`, `move_mouse`, `drag`, and `scroll` coordinates from the AI are corrected automatically. Disable it with `calibration.enabled: false`.
+- Calibration must be run in local mode (turn off remote hands first) and with no active task.
+
 ## Skills
 
 - After a successful task you can say `COMPUTER, convierte esto en skill` (or just `convierte esto en skill`).

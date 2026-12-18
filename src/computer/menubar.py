@@ -137,6 +137,7 @@ class ComputerMenuBarApp(rumps.App):
             self._status_item,
             None,
             rumps.MenuItem("Mostrar chat", callback=self._on_show_chat),
+            rumps.MenuItem("Calibrar coordenadas (juego)", callback=self._on_calibrate_coordinates),
             rumps.MenuItem("Escuchar ahora", callback=self._on_listen_now),
             rumps.MenuItem("Enviar orden por texto...", callback=self._on_send_text),
             self._max_steps_item,
@@ -159,6 +160,9 @@ class ComputerMenuBarApp(rumps.App):
         self._startup_ai_error: str | None = None
         self._startup_prompt_shown = False
         self._chat_controller = None
+        self._calibration_controller = None
+        self._calibration_session = None
+        self._calibration_saved = False
         self._timer = rumps.Timer(self._sync_ui, 0.06)
 
     def start(self) -> None:
@@ -255,6 +259,7 @@ class ComputerMenuBarApp(rumps.App):
         for value, item in self._preview_size_choices.items():
             item.title = f"✓ {value} px" if value == preview_width else f"{value} px"
         self._drain_chat_events()
+        self._sync_calibration()
         self._ui_tick += 1
         if self._ui_tick % 60 == 0:
             self._refresh_skills_menu()
@@ -318,6 +323,48 @@ class ComputerMenuBarApp(rumps.App):
 
     def _on_chat_closed(self) -> None:
         self._daemon.set_chat_mode(False)
+
+    def _on_calibrate_coordinates(self, _sender) -> None:
+        session, error = self._daemon.start_auto_calibration()
+        if session is None:
+            self._notify("No se puede calibrar", error or "Error iniciando calibración.")
+            return
+        try:
+            if self._calibration_controller is None:
+                from computer.calibration import CalibrationWindowController
+
+                self._calibration_controller = (
+                    CalibrationWindowController.alloc().initWithOnClose_(lambda: None)
+                )
+            self._calibration_session = session
+            self._calibration_saved = False
+            self._calibration_controller.show()
+            self._calibration_controller.renderState_(session.snapshot())
+        except Exception as exc:
+            logger.error("No se pudo abrir la ventana de calibración: %s", exc)
+            self._notify("Error de calibración", str(exc))
+
+    def _sync_calibration(self) -> None:
+        session = self._calibration_session
+        if session is None:
+            return
+        snap = session.snapshot()
+        if self._calibration_controller is not None:
+            self._calibration_controller.renderState_(snap)
+        if snap.get("done") and not self._calibration_saved:
+            self._calibration_saved = True
+            try:
+                save_config(self._daemon.config, self._config_path)
+            except Exception as exc:
+                logger.debug("No se pudo guardar calibración: %s", exc)
+            self._notify(
+                "Calibración de coordenadas",
+                str(snap.get("summary") or "Calibración terminada"),
+            )
+        if not snap.get("active"):
+            if self._calibration_controller is not None:
+                self._calibration_controller.hide()
+            self._calibration_session = None
 
     def _drain_chat_events(self) -> None:
         if self._chat_controller is None:

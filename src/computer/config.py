@@ -92,6 +92,19 @@ class SkillsConfig(BaseModel):
     auto_inject: bool = True
 
 
+class CalibrationConfig(BaseModel):
+    """Corrección afín de coordenadas normalizadas [0,1000] aprendida con el juego de calibración."""
+
+    enabled: bool = True
+    x_scale: float = 1.0
+    x_offset: float = 0.0
+    y_scale: float = 1.0
+    y_offset: float = 0.0
+    samples: int = 0
+    updated_at: str = ""
+    last_error_px: float = 0.0
+
+
 class VaultConfig(BaseModel):
     """Vault cifrado de credenciales con clave maestra en macOS Keychain."""
 
@@ -141,6 +154,7 @@ class ComputerConfig(BaseModel):
     remote: RemoteConfig = Field(default_factory=RemoteConfig)
     skills: SkillsConfig = Field(default_factory=SkillsConfig)
     vault: VaultConfig = Field(default_factory=VaultConfig)
+    calibration: CalibrationConfig = Field(default_factory=CalibrationConfig)
     context: ContextConfig = Field(default_factory=ContextConfig)
     hotkeys: HotkeysConfig = Field(default_factory=HotkeysConfig)
     tts: TTSConfig = Field(default_factory=TTSConfig)
@@ -148,7 +162,6 @@ class ComputerConfig(BaseModel):
 
 DEFAULT_CONFIG_PATHS = [
     Path("config.yaml"),
-    Path.home() / ".config" / "computer" / "config.yaml",
     Path.home() / ".config" / "computer" / "config.yaml",
 ]
 

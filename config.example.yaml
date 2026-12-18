@@ -84,6 +84,17 @@ context:
   # Sobrescrituras por fuente, por ejemplo: {"correos/outlook": 600}
   source_ttls: {}
 
+# Corrección de coordenadas aprendida con Configuración > Calibrar coordenadas
+calibration:
+  enabled: true
+  x_scale: 1.0
+  x_offset: 0.0
+  y_scale: 1.0
+  y_offset: 0.0
+  samples: 0
+  updated_at: ""
+  last_error_px: 0.0
+
 audio:
   enabled: true
   # Palabras clave configurables que activan el demonio (sin distinguir mayúsculas ni acentos)

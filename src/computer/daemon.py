@@ -11,6 +11,15 @@ from pathlib import Path
 from typing import Callable
 
 from computer.audio import AudioListener, VoiceEvent, normalize_text
+from computer.calibration import (
+    TARGETS,
+    CalibrationSession,
+    apply_calibration,
+    fit_calibration,
+    now_iso,
+    point_distance_px,
+    target_radius_px,
+)
 from computer.config import ComputerConfig
 from computer.context import ContextStore
 from computer.hotkeys import HotkeyManager
@@ -133,6 +142,7 @@ class ComputerDaemon:
         self.context = ContextStore(config.context)
         self._active_thread: threading.Thread | None = None
         self._active_session: VisionTaskSession | None = None
+        self._calibration_session: CalibrationSession | None = None
 
         self._audio = AudioListener(
             config.audio,
@@ -827,6 +837,121 @@ class ComputerDaemon:
             f"(usuario: {saved['username']}). Ya puedes usar vault_type."
         )
 
+    def _calibrate_point(self, x: float, y: float) -> tuple[float, float]:
+        return apply_calibration(x, y, self.config.calibration)
+
+    def start_auto_calibration(self) -> tuple[CalibrationSession | None, str]:
+        """Inicia el juego de calibración de coordenadas en la pantalla local."""
+        with self._lock:
+            if self._active_thread is not None and self._active_thread.is_alive():
+                return None, "Termina la tarea actual antes de calibrar."
+        if self._remote_enabled:
+            return None, "Desactiva manos remotas antes de calibrar (se calibra la pantalla local)."
+        current = self._calibration_session
+        if current is not None and current.snapshot().get("active"):
+            return current, ""
+        session = CalibrationSession(len(TARGETS))
+        self._calibration_session = session
+        threading.Thread(
+            target=self._calibration_worker,
+            args=(session,),
+            name="computer-calibration",
+            daemon=True,
+        ).start()
+        return session, ""
+
+    def _calibration_worker(self, session: CalibrationSession) -> None:
+        samples: list[tuple[float, float, float, float]] = []
+        hits = 0
+        total = len(TARGETS)
+        try:
+            # Dar tiempo a que la ventana fullscreen aparezca y se pinte antes de capturar.
+            time.sleep(1.0)
+            last_width, last_height = 1, 1
+            for idx, (label, tx, ty) in enumerate(TARGETS):
+                if self._cancel_event.is_set() or self._shutdown_event.is_set():
+                    raise RuntimeError("cancelado")
+                session.update(
+                    active=True,
+                    done=False,
+                    index=idx,
+                    total=total,
+                    label=label,
+                    target_x=tx,
+                    target_y=ty,
+                    hit=None,
+                    message="Capturando pantalla...",
+                )
+                time.sleep(0.6)
+                frame = self.screen.capture()
+                last_width = frame.geometry.width
+                last_height = frame.geometry.height
+                session.update(message="Consultando coordenadas a la IA...")
+                point = self.vision.estimate_point(
+                    frame,
+                    "Hay un único botón circular dorado grande con la palabra TOCA en el centro",
+                )
+                if point is None:
+                    raise RuntimeError("la IA no devolvió coordenadas válidas")
+                ax, ay = point
+                dist = point_distance_px(ax, ay, tx, ty, last_width, last_height)
+                radius = target_radius_px(last_width, last_height)
+                hit = dist <= radius
+                if hit:
+                    hits += 1
+                samples.append((tx, ty, ax, ay))
+                msg = (
+                    f"IA: ({ax:.0f}, {ay:.0f}) · error {dist:.0f}px · "
+                    + ("¡TOCADO!" if hit else "falló")
+                )
+                session.update(hit=hit, hits=hits, message=msg)
+                self._log(f"[Calibración {idx + 1}/{total}] {label}: {msg}")
+                try:
+                    self.input_ctrl.click(
+                        frame.geometry,
+                        x=ax,
+                        y=ay,
+                        button="left",
+                        clicks=1,
+                    )
+                except Exception as exc:
+                    logger.debug("No se pudo ejecutar clic de calibración: %s", exc)
+                time.sleep(0.8)
+
+            fit = fit_calibration(samples, last_width, last_height)
+            if fit.accepted:
+                cal = self.config.calibration
+                cal.enabled = True
+                cal.x_scale = fit.x_scale
+                cal.x_offset = fit.x_offset
+                cal.y_scale = fit.y_scale
+                cal.y_offset = fit.y_offset
+                cal.samples = len(samples)
+                cal.updated_at = now_iso()
+                cal.last_error_px = fit.mean_error_after_px
+                summary = (
+                    f"Aciertos {hits}/{total} · error medio {fit.mean_error_before_px:.0f}px → "
+                    f"{fit.mean_error_after_px:.0f}px. Corrección guardada."
+                )
+                self._log(f"Calibración aplicada: {summary} (x{fit.x_scale:.3f}+{fit.x_offset:.1f}, y{fit.y_scale:.3f}+{fit.y_offset:.1f})")
+                session.update(done=True, success=True, summary=summary, message=summary)
+            else:
+                summary = (
+                    f"Aciertos {hits}/{total} · error medio {fit.mean_error_before_px:.0f}px → "
+                    f"{fit.mean_error_after_px:.0f}px. No se aplicó: {fit.reason}."
+                )
+                self._log(f"Calibración descartada: {summary}")
+                session.update(done=True, success=False, summary=summary, message=summary)
+        except Exception as exc:
+            summary = f"Calibración fallida: {exc}"
+            self._log(summary)
+            session.update(done=True, success=False, summary=summary, message=summary)
+        finally:
+            time.sleep(2.5)
+            session.update(active=False)
+            if self._calibration_session is session:
+                self._calibration_session = None
+
     def _build_context_note(self, goal: str) -> str | None:
         if not self.config.context.enabled:
             return None
@@ -1293,7 +1418,9 @@ class ComputerDaemon:
             return f"Efecto visual mostrado: {eff}", False, 0.0
 
         if name == "click":
-            nx, ny = float(args.get("x", 0)), float(args.get("y", 0))
+            nx, ny = self._calibrate_point(
+                float(args.get("x", 0)), float(args.get("y", 0))
+            )
             lx, ly = frame.geometry.normalized_to_logical(nx, ny)
             self.overlay.highlight_point(lx, ly, label="Clic", duration_s=1.8)
             self.overlay.show_status(f"COMPUTER · Clic en ({lx}, {ly})")
@@ -1307,7 +1434,9 @@ class ComputerDaemon:
             return out, False, None
 
         if name == "move_mouse":
-            nx, ny = float(args.get("x", 0)), float(args.get("y", 0))
+            nx, ny = self._calibrate_point(
+                float(args.get("x", 0)), float(args.get("y", 0))
+            )
             lx, ly = frame.geometry.normalized_to_logical(nx, ny)
             self.overlay.highlight_point(lx, ly, label="Cursor", duration_s=1.5)
             out = self.input_ctrl.move_mouse(
@@ -1318,8 +1447,12 @@ class ComputerDaemon:
             return out, False, None
 
         if name == "drag":
-            fx, fy = float(args.get("from_x", 0)), float(args.get("from_y", 0))
-            tx, ty = float(args.get("to_x", 0)), float(args.get("to_y", 0))
+            fx, fy = self._calibrate_point(
+                float(args.get("from_x", 0)), float(args.get("from_y", 0))
+            )
+            tx, ty = self._calibrate_point(
+                float(args.get("to_x", 0)), float(args.get("to_y", 0))
+            )
             sx, sy = frame.geometry.normalized_to_logical(fx, fy)
             ex, ey = frame.geometry.normalized_to_logical(tx, ty)
             self.overlay.highlight_box(
@@ -1336,7 +1469,9 @@ class ComputerDaemon:
             return out, False, None
 
         if name == "scroll":
-            nx, ny = float(args.get("x", 500)), float(args.get("y", 500))
+            nx, ny = self._calibrate_point(
+                float(args.get("x", 500)), float(args.get("y", 500))
+            )
             lx, ly = frame.geometry.normalized_to_logical(nx, ny)
             self.overlay.highlight_point(lx, ly, label="Scroll", duration_s=1.2)
             out = self.input_ctrl.scroll(

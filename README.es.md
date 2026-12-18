@@ -36,6 +36,15 @@ Demonio local para macOS que combina escucha por micrófono filtrada localmente,
 - La IA dispone de `chat_write` para escribir mensajes en la ventana de chat sin terminar la tarea; `speak` y el resumen de `done` también se muestran por escrito en modo chat.
 - Las respuestas de voz normales vuelven automáticamente al cerrar la ventana de chat.
 
+## Auto-calibración de coordenadas
+
+- En la barra de menú está **Calibrar coordenadas (juego)**.
+- Muestra una ventana fullscreen con un botón objetivo grande en cada esquina (superior izquierda, superior derecha, inferior derecha, inferior izquierda).
+- Para cada objetivo, COMPUTER captura la pantalla, le pide a la IA de visión las coordenadas normalizadas `[0,1000]` del botón, intenta hacer clic y registra el error.
+- Ajusta una corrección afín por eje (`x_scale`, `x_offset`, `y_scale`, `y_offset`) y la guarda en la sección `calibration:` de `config.yaml` solo si el ajuste es razonable y reduce el error.
+- Todas las coordenadas futuras de `click`, `move_mouse`, `drag` y `scroll` se corrigen automáticamente. Se desactiva con `calibration.enabled: false`.
+- La calibración se ejecuta en modo local (desactiva antes manos remotas) y sin una tarea activa.
+
 ## Skills
 
 - Después de una tarea exitosa puedes decir `COMPUTER, convierte esto en skill` (o simplemente `convierte esto en skill`).

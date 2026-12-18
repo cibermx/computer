@@ -577,18 +577,55 @@ class VisionAgentClient:
             conversation_history=conversation_history,
         )
 
+    def estimate_point(self, frame: ScreenFrame, description: str) -> tuple[float, float] | None:
+        """Pide a la IA las coordenadas normalizadas [0,1000] de un objetivo descrito."""
+        from computer.calibration import parse_point_response
+
+        model = self.resolve_model()
+        prompt = (
+            f"Observa la captura. {description}. "
+            "Devuelve SOLO un objeto JSON con las coordenadas normalizadas [0, 1000] del centro "
+            'del botón: {"x": 123, "y": 456}. No agregues texto extra.'
+        )
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": frame.data_uri}},
+                ],
+            }
+        ]
+        resp = self._chat_completion(
+            model=model,
+            messages=messages,
+            tools=None,
+            temperature=0.0,
+            max_tokens=1024,
+        )
+        msg = resp.choices[0].message
+        content = (msg.content or "").strip()
+        point = parse_point_response(content)
+        if point is None:
+            # Algunos modelos de razonamiento dejan el contenido vacío y ponen texto en reasoning_content.
+            reasoning = getattr(msg, "reasoning_content", None) or ""
+            point = parse_point_response(str(reasoning))
+        return point
+
     def _chat_completion(
         self,
         *,
         model: str,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
     ) -> Any:
         kwargs: dict[str, Any] = {
             "model": model,
             "messages": messages,
-            "temperature": self._config.temperature,
-            "max_tokens": self._config.max_tokens,
+            "temperature": self._config.temperature if temperature is None else temperature,
+            "max_tokens": self._config.max_tokens if max_tokens is None else max_tokens,
         }
         if tools is not None:
             kwargs["tools"] = tools
