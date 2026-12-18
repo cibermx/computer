@@ -42,7 +42,7 @@ Local macOS daemon that combines locally filtered microphone wake-word listening
 - It shows a fullscreen calibration window with one large target button in each corner (top-left, top-right, bottom-right, bottom-left).
 - For each target, COMPUTER captures the screen, asks the vision AI for the normalized coordinates `[0,1000]` of the button, tries to click it, and records the error.
 - It fits a per-axis affine correction (`x_scale`, `x_offset`, `y_scale`, `y_offset`) and stores it in the `calibration:` section of `config.yaml` only if the fit is reasonable and improves the error.
-- All future `click`, `move_mouse`, `drag`, and `scroll` coordinates from the AI are corrected automatically. Disable it with `calibration.enabled: false`.
+- All future `click`, `move_mouse`, `drag`, and `scroll` coordinates from the AI are corrected automatically. Vanilla calibration (no correction) is the default (`calibration.enabled: false`); the menu option **Volver a calibración vainilla (sin calibración)** resets to it.
 - Calibration must be run in local mode (turn off remote hands first) and with no active task.
 
 ## Skills

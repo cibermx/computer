@@ -175,6 +175,15 @@ def test_click_action_applies_calibration(tmp_path: Path) -> None:
     assert daemon.input_ctrl.calls == [("click", 600.0, 700.0, "left", 1)]
 
 
+def test_vanilla_calibration_is_default(tmp_path: Path) -> None:
+    daemon = _bare_daemon(tmp_path)
+    cal = daemon.config.calibration
+    assert cal.enabled is False
+    assert cal.x_scale == 1.0 and cal.x_offset == 0.0
+    assert cal.y_scale == 1.0 and cal.y_offset == 0.0
+    assert daemon._calibrate_point(250.0, 750.0) == (250.0, 750.0)
+
+
 def test_reset_calibration_to_vanilla(tmp_path: Path) -> None:
     daemon = _bare_daemon(tmp_path)
     cal = daemon.config.calibration

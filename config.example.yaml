@@ -84,9 +84,10 @@ context:
   # Sobrescrituras por fuente, por ejemplo: {"correos/outlook": 600}
   source_ttls: {}
 
-# Corrección de coordenadas aprendida con Configuración > Calibrar coordenadas
+# Corrección de coordenadas aprendida con Configuración > Calibrar coordenadas.
+# Por defecto: calibración vainilla (sin corrección).
 calibration:
-  enabled: true
+  enabled: false
   x_scale: 1.0
   x_offset: 0.0
   y_scale: 1.0

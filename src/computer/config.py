@@ -93,9 +93,12 @@ class SkillsConfig(BaseModel):
 
 
 class CalibrationConfig(BaseModel):
-    """Corrección afín de coordenadas normalizadas [0,1000] aprendida con el juego de calibración."""
+    """Corrección afín de coordenadas normalizadas [0,1000] aprendida con el juego de calibración.
 
-    enabled: bool = True
+    Por defecto está desactivada: la calibración vainilla (sin corrección) es la configuración base.
+    """
+
+    enabled: bool = False
     x_scale: float = 1.0
     x_offset: float = 0.0
     y_scale: float = 1.0

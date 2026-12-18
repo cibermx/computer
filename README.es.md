@@ -42,7 +42,7 @@ Demonio local para macOS que combina escucha por micrófono filtrada localmente,
 - Muestra una ventana fullscreen con un botón objetivo grande en cada esquina (superior izquierda, superior derecha, inferior derecha, inferior izquierda).
 - Para cada objetivo, COMPUTER captura la pantalla, le pide a la IA de visión las coordenadas normalizadas `[0,1000]` del botón, intenta hacer clic y registra el error.
 - Ajusta una corrección afín por eje (`x_scale`, `x_offset`, `y_scale`, `y_offset`) y la guarda en la sección `calibration:` de `config.yaml` solo si el ajuste es razonable y reduce el error.
-- Todas las coordenadas futuras de `click`, `move_mouse`, `drag` y `scroll` se corrigen automáticamente. Se desactiva con `calibration.enabled: false`.
+- Todas las coordenadas futuras de `click`, `move_mouse`, `drag` y `scroll` se corrigen automáticamente. La calibración vainilla (sin corrección) es la de por defecto (`calibration.enabled: false`); la opción del menú **Volver a calibración vainilla (sin calibración)** restablece ese estado.
 - La calibración se ejecuta en modo local (desactiva antes manos remotas) y sin una tarea activa.
 
 ## Skills

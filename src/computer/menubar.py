@@ -152,7 +152,10 @@ class ComputerMenuBarApp(rumps.App):
             None,
             rumps.MenuItem("Mostrar chat", callback=self._on_show_chat),
             rumps.MenuItem("Calibrar coordenadas (juego)", callback=self._on_calibrate_coordinates),
-            rumps.MenuItem("Volver a calibración vainilla", callback=self._on_reset_calibration),
+            rumps.MenuItem(
+                "Volver a calibración vainilla (sin calibración)",
+                callback=self._on_reset_calibration,
+            ),
             rumps.MenuItem("Escuchar ahora", callback=self._on_listen_now),
             rumps.MenuItem("Enviar orden por texto...", callback=self._on_send_text),
             self._max_steps_item,
