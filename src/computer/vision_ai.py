@@ -295,7 +295,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
                     "width": {"type": "number", "minimum": 10, "maximum": 1000, "default": 120},
                     "height": {"type": "number", "minimum": 10, "maximum": 1000, "default": 60},
                     "label": {"type": "string", "default": ""},
-                    "duration_seconds": {"type": "number", "minimum": 1.0, "maximum": 15.0, "default": 4.0},
+                    "duration_seconds": {"type": "number", "minimum": 2.0, "maximum": 60.0, "default": 20.0},
                 },
                 "required": ["x", "y"],
             },

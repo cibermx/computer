@@ -1425,7 +1425,7 @@ class ComputerDaemon:
             lw = (float(args.get("width", 120)) / 1000.0) * frame.geometry.width
             lh = (float(args.get("height", 60)) / 1000.0) * frame.geometry.height
             label = str(args.get("label", ""))
-            dur = float(args.get("duration_seconds", 4.0))
+            dur = max(2.0, min(60.0, float(args.get("duration_seconds", 20.0))))
             self.overlay.highlight_box(lx, ly, lw, lh, label=label, duration_s=dur)
             return f"Overlay dibujado en ({lx}, {ly}, {int(lw)}x{int(lh)})", False, 0.0
 

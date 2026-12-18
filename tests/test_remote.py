@@ -265,6 +265,30 @@ def test_daemon_remote_prompt_reminder_switch() -> None:
     assert daemon._remote_prompt_note() is None
 
 
+def test_draw_overlay_uses_long_default_duration() -> None:
+    from computer.screen import MonitorGeometry, ScreenFrame
+
+    daemon, _logs = _bare_daemon()
+    frame = ScreenFrame(
+        "data:image/jpeg;base64,A",
+        "image/jpeg",
+        1000,
+        1000,
+        MonitorGeometry(0, 0, 1000, 1000),
+    )
+    daemon._execute_action(
+        PlannedAction(
+            call_id="1",
+            name="draw_overlay",
+            arguments={"x": 300, "y": 200, "width": 100, "height": 100, "label": "box"},
+        ),
+        frame,
+    )
+    calls = [c for c in daemon.overlay.calls if c[0] == "highlight_box"]
+    assert calls
+    assert calls[-1][2]["duration_s"] == 20.0
+
+
 def test_daemon_update_screen_max_width() -> None:
     daemon, _logs = _bare_daemon()
     assert daemon.update_screen_max_width(1920) == 1920
