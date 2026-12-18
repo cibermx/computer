@@ -492,6 +492,19 @@ class ComputerDaemon:
         )
         return self.config.remote.prompt_reminder
 
+    def reset_calibration(self) -> None:
+        """Vuelve a la calibración vainilla: sin corrección de coordenadas."""
+        cal = self.config.calibration
+        cal.enabled = False
+        cal.x_scale = 1.0
+        cal.x_offset = 0.0
+        cal.y_scale = 1.0
+        cal.y_offset = 0.0
+        cal.samples = 0
+        cal.updated_at = ""
+        cal.last_error_px = 0.0
+        self._log("Calibración restablecida a vainilla (sin corrección de coordenadas).")
+
     def update_screen_max_width(self, max_width: int) -> int:
         value = max(0, int(max_width))
         self.config.screen.max_width = value

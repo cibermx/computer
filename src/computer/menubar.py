@@ -152,6 +152,7 @@ class ComputerMenuBarApp(rumps.App):
             None,
             rumps.MenuItem("Mostrar chat", callback=self._on_show_chat),
             rumps.MenuItem("Calibrar coordenadas (juego)", callback=self._on_calibrate_coordinates),
+            rumps.MenuItem("Volver a calibración vainilla", callback=self._on_reset_calibration),
             rumps.MenuItem("Escuchar ahora", callback=self._on_listen_now),
             rumps.MenuItem("Enviar orden por texto...", callback=self._on_send_text),
             self._max_steps_item,
@@ -365,6 +366,14 @@ class ComputerMenuBarApp(rumps.App):
         except Exception as exc:
             logger.error("No se pudo abrir la ventana de calibración: %s", exc)
             self._notify("Error de calibración", str(exc))
+
+    def _on_reset_calibration(self, _sender) -> None:
+        self._daemon.reset_calibration()
+        save_config(self._daemon.config, self._config_path)
+        self._notify(
+            "Calibración vainilla",
+            "Corrección de coordenadas restablecida (sin ajustes).",
+        )
 
     def _sync_calibration(self) -> None:
         session = self._calibration_session
