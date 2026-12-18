@@ -114,6 +114,19 @@ def test_early_wake_only_flushes_before_full_silence(monkeypatch) -> None:
     assert transcripts == [("Computer.", True)]
 
 
+def test_stt_warmup_calls_backend(monkeypatch) -> None:
+    calls = {"n": 0}
+
+    def fake_transcribe(audio):
+        calls["n"] += 1
+        return ""
+
+    stt = LocalSTT(AudioConfig())
+    monkeypatch.setattr(stt, "transcribe", fake_transcribe)
+    stt.warmup()
+    assert calls["n"] == 1
+
+
 def test_mlx_transcription_does_not_send_initial_prompt(monkeypatch) -> None:
     captured: dict = {}
 

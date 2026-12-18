@@ -160,17 +160,26 @@ class LocalSTT:
         self._config = config
         self._faster_model = None
         self._openai_client = None
+        self._lock = threading.Lock()
+
+    def warmup(self) -> None:
+        """Carga el modelo STT al arrancar para que la primera palabra clave no espere."""
+        try:
+            self.transcribe(np.zeros(self._config.sample_rate, dtype=np.float32))
+        except Exception as exc:
+            logger.warning("No se pudo precargar el modelo STT: %s", exc)
 
     def transcribe(self, audio_f32: np.ndarray) -> str:
         if audio_f32.size == 0:
             return ""
         backend = self._config.stt_backend
-        if backend == "mlx":
-            return self._transcribe_mlx(audio_f32)
-        if backend == "faster-whisper":
-            return self._transcribe_faster_whisper(audio_f32)
-        if backend == "openai-api":
-            return self._transcribe_openai_api(audio_f32)
+        with self._lock:
+            if backend == "mlx":
+                return self._transcribe_mlx(audio_f32)
+            if backend == "faster-whisper":
+                return self._transcribe_faster_whisper(audio_f32)
+            if backend == "openai-api":
+                return self._transcribe_openai_api(audio_f32)
         raise ValueError(f"Backend STT no soportado: {backend}")
 
     def _transcribe_mlx(self, audio_f32: np.ndarray) -> str:
@@ -308,6 +317,19 @@ class AudioListener:
         self._stream.start()
         self._thread = threading.Thread(target=self._run_loop, name="computer-audio", daemon=True)
         self._thread.start()
+        threading.Thread(
+            target=self._warmup_stt,
+            name="computer-stt-warmup",
+            daemon=True,
+        ).start()
+
+    def _warmup_stt(self) -> None:
+        started = time.monotonic()
+        self._stt.warmup()
+        logger.info(
+            "Modelo STT precargado (%.1fs) para evitar retraso en la primera orden.",
+            time.monotonic() - started,
+        )
 
     def stop(self) -> None:
         self._stop_event.set()
