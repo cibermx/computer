@@ -265,6 +265,15 @@ def test_daemon_remote_prompt_reminder_switch() -> None:
     assert daemon._remote_prompt_note() is None
 
 
+def test_daemon_update_screen_max_width() -> None:
+    daemon, _logs = _bare_daemon()
+    assert daemon.update_screen_max_width(1920) == 1920
+    assert daemon.config.screen.max_width == 1920
+    assert daemon.update_screen_max_width(0) == 0
+    assert daemon.config.screen.max_width == 0
+    assert daemon.update_screen_max_width(-5) == 0
+
+
 def test_daemon_update_preview_max_width_updates_and_clamps() -> None:
     daemon, _logs = _bare_daemon()
     assert daemon.update_preview_max_width(800) == 800

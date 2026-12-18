@@ -27,6 +27,45 @@ audio:
     assert cfg2.ai.model == "otro-modelo"
 
 
+def test_app_from_home_uses_xdg_config_not_tilde_config_yaml(
+    tmp_path: Path, monkeypatch
+) -> None:
+    fake_home = tmp_path / "home"
+    (fake_home / ".config" / "computer").mkdir(parents=True)
+    (fake_home / "config.yaml").write_text(
+        "screen:\n  max_width: 1280\n", encoding="utf-8"
+    )
+    (fake_home / ".config" / "computer" / "config.yaml").write_text(
+        "screen:\n  max_width: 0\n", encoding="utf-8"
+    )
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.chdir(fake_home)
+    from computer.config import resolve_config_path
+
+    resolved = resolve_config_path(None)
+    assert resolved == fake_home / ".config" / "computer" / "config.yaml"
+    cfg = load_config()
+    assert cfg.screen.max_width == 0
+
+
+def test_dev_cwd_config_yaml_still_preferred(tmp_path: Path, monkeypatch) -> None:
+    fake_home = tmp_path / "home"
+    (fake_home / ".config" / "computer").mkdir(parents=True)
+    (fake_home / "config.yaml").write_text(
+        "screen:\n  max_width: 1280\n", encoding="utf-8"
+    )
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "config.yaml").write_text("screen:\n  max_width: 1920\n", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.chdir(project)
+    from computer.config import resolve_config_path
+
+    resolved = resolve_config_path(None)
+    assert resolved == Path("config.yaml")
+    assert load_config().screen.max_width == 1920
+
+
 def test_save_and_reload_config(tmp_path: Path) -> None:
     cfg_file = tmp_path / "saved.yaml"
     cfg = load_config()

@@ -32,6 +32,7 @@ _FLY_FRAMES = [
 
 _MAX_STEPS_PRESETS = (10, 20, 30, 50, 75, 100, 150, 200, 300, 500)
 _PREVIEW_WIDTH_PRESETS = (320, 480, 640, 800, 1000, 1280, 1600)
+_CAPTURE_WIDTH_PRESETS = (0, 2560, 1920, 1280)
 
 _STATE_TITLES: dict[DaemonState, str] = {
     DaemonState.IDLE: "",
@@ -95,6 +96,19 @@ class ComputerMenuBarApp(rumps.App):
             )
             self._preview_size_choices[width] = preview_item
             self._preview_size_item.add(preview_item)
+        current_capture_width = self._daemon.config.screen.max_width
+        self._capture_size_item = rumps.MenuItem(
+            f"Captura IA: {'Nativa' if current_capture_width == 0 else f'{current_capture_width} px'}"
+        )
+        self._capture_size_choices: dict[int, rumps.MenuItem] = {}
+        for width in _CAPTURE_WIDTH_PRESETS:
+            label = "Nativa (pantalla)" if width == 0 else f"{width} px"
+            capture_item = rumps.MenuItem(
+                label,
+                callback=self._make_capture_size_callback(width),
+            )
+            self._capture_size_choices[width] = capture_item
+            self._capture_size_item.add(capture_item)
         self._ax_item = rumps.MenuItem(
             "Autorizar mouse y teclado...",
             callback=self._on_request_accessibility,
@@ -144,6 +158,7 @@ class ComputerMenuBarApp(rumps.App):
             self._remote_item,
             self._remote_reminder_item,
             self._preview_size_item,
+            self._capture_size_item,
             rumps.MenuItem("Parada de emergencia", callback=self._on_emergency_stop),
             self._pause_item,
             None,
@@ -258,6 +273,13 @@ class ComputerMenuBarApp(rumps.App):
         self._preview_size_item.title = f"Vista previa: {preview_width} px"
         for value, item in self._preview_size_choices.items():
             item.title = f"✓ {value} px" if value == preview_width else f"{value} px"
+        capture_width = self._daemon.config.screen.max_width
+        self._capture_size_item.title = (
+            f"Captura IA: {'Nativa' if capture_width == 0 else f'{capture_width} px'}"
+        )
+        for value, item in self._capture_size_choices.items():
+            label = "Nativa (pantalla)" if value == 0 else f"{value} px"
+            item.title = f"✓ {label}" if value == capture_width else label
         self._drain_chat_events()
         self._sync_calibration()
         self._ui_tick += 1
@@ -872,6 +894,15 @@ class ComputerMenuBarApp(rumps.App):
             applied = self._daemon.update_preview_max_width(width)
             save_config(self._daemon.config, self._config_path)
             self._notify("Tamaño de vista previa", f"{applied} px")
+
+        return _callback
+
+    def _make_capture_size_callback(self, width: int):
+        def _callback(_sender) -> None:
+            applied = self._daemon.update_screen_max_width(width)
+            save_config(self._daemon.config, self._config_path)
+            label = "Nativa (pantalla)" if applied == 0 else f"{applied} px"
+            self._notify("Resolución de captura IA", label)
 
         return _callback
 

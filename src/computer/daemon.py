@@ -492,6 +492,13 @@ class ComputerDaemon:
         )
         return self.config.remote.prompt_reminder
 
+    def update_screen_max_width(self, max_width: int) -> int:
+        value = max(0, int(max_width))
+        self.config.screen.max_width = value
+        label = "nativa" if value == 0 else f"{value} px"
+        self._log(f"Resolución de captura para IA actualizada: {label}")
+        return value
+
     def update_preview_max_width(self, width: int) -> int:
         value = max(160, min(4000, int(width)))
         self.config.remote.preview_max_width = value

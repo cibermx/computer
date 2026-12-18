@@ -160,20 +160,42 @@ class ComputerConfig(BaseModel):
     tts: TTSConfig = Field(default_factory=TTSConfig)
 
 
-DEFAULT_CONFIG_PATHS = [
-    Path("config.yaml"),
-    Path.home() / ".config" / "computer" / "config.yaml",
-]
+def _user_config_path() -> Path:
+    return Path.home() / ".config" / "computer" / "config.yaml"
+
+
+USER_CONFIG_PATH = _user_config_path()
+DEFAULT_CONFIG_PATHS = [Path("config.yaml"), USER_CONFIG_PATH]
+
+
+def _effective_config_paths() -> list[Path]:
+    """Rutas candidatas de configuración.
+
+    Cuando el proceso corre desde el HOME (la app lanzada desde Finder), no se usa
+    `~/config.yaml` como configuración: se usa `~/.config/computer/config.yaml`.
+    Desde un directorio de proyecto/desarrollo sí se prioriza `./config.yaml`.
+    """
+    paths: list[Path] = []
+    try:
+        cwd = Path.cwd().resolve()
+        home = Path.home().resolve()
+    except Exception:
+        cwd = home = None
+    if cwd is not None and home is not None and cwd != home:
+        paths.append(Path("config.yaml"))
+    paths.append(_user_config_path())
+    return paths
 
 
 def resolve_config_path(config_path: str | Path | None = None) -> Path:
     """Devuelve la ruta de config.yaml activa (existente o por defecto)."""
     if config_path is not None:
         return Path(config_path).expanduser()
-    for candidate in DEFAULT_CONFIG_PATHS:
+    candidates = _effective_config_paths()
+    for candidate in candidates:
         if candidate.exists():
             return candidate
-    return DEFAULT_CONFIG_PATHS[0]
+    return candidates[0]
 
 
 def save_config(cfg: ComputerConfig, config_path: str | Path | None = None) -> Path:
@@ -197,7 +219,7 @@ def load_config(config_path: str | Path | None = None) -> ComputerConfig:
             raise FileNotFoundError(f"No se encontró el archivo de configuración: {path}")
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     else:
-        for candidate in DEFAULT_CONFIG_PATHS:
+        for candidate in _effective_config_paths():
             if candidate.exists():
                 raw = yaml.safe_load(candidate.read_text(encoding="utf-8")) or {}
                 break
