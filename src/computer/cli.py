@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import logging
 import shutil
 import signal
@@ -163,6 +164,47 @@ def doctor(
     )
 
     console.print(table)
+
+
+@app.command()
+def screenshot(
+    output: Path = typer.Option(
+        Path("~/.config/computer/last_capture.jpg"),
+        "--output",
+        "-o",
+        help="Archivo donde guardar la captura de ejemplo",
+    ),
+    remote: bool = typer.Option(
+        False, "--remote", help="Captura desde la capturadora de manos remotas"
+    ),
+    config_path: Path | None = typer.Option(None, "--config", "-c", help="Ruta a config.yaml"),
+) -> None:
+    """Guarda una captura reciente (exactamente lo que vería la IA) para inspeccionarla."""
+    cfg = load_config(config_path)
+    if remote:
+        console.print("[cyan]Capturando pantalla remota desde la capturadora...[/cyan]")
+        remote_capture = RemoteScreenCapturer(cfg.screen, cfg.remote)
+        remote_capture.start()
+        try:
+            frame = remote_capture.capture()
+        finally:
+            remote_capture.stop()
+    else:
+        console.print("[cyan]Capturando pantalla...[/cyan]")
+        frame = ScreenCapturer(cfg.screen).capture()
+    try:
+        _, b64 = frame.data_uri.split(",", 1)
+        raw = base64.b64decode(b64)
+    except Exception as exc:
+        console.print(f"[red]No se pudo decodificar la captura: {exc}[/red]")
+        raise typer.Exit(code=1)
+    target = output.expanduser()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(raw)
+    console.print(
+        f"[green]Captura guardada:[/green] {target} "
+        f"({frame.image_width}x{frame.image_height}, {len(raw) / 1024:.1f} KB, {frame.mime_type})"
+    )
 
 
 @app.command("test-vision")
