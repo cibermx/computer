@@ -290,7 +290,15 @@ CEOF
 clang -O2 -I"${PY_INC}" "${TMP_C}" "${PY_DYLIB}" -Wl,-rpath,"${PY_PREFIX}" -o "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 rm -f "${TMP_C}"
 
-codesign --force --deep --sign - "${APP_BUNDLE}"
+CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-}"
+if [[ -z "${CODESIGN_IDENTITY}" ]] && security find-identity -v -p codesigning 2>/dev/null | grep -q '"COMPUTER Local Signing"'; then
+  CODESIGN_IDENTITY="COMPUTER Local Signing"
+fi
+if [[ -n "${CODESIGN_IDENTITY}" ]]; then
+  codesign --force --deep --sign "${CODESIGN_IDENTITY}" "${APP_BUNDLE}"
+else
+  codesign --force --deep --sign - "${APP_BUNDLE}"
+fi
 
 if [[ "${1:-}" == "--autostart" ]]; then
   PLIST_DIR="${HOME}/Library/LaunchAgents"

@@ -33,6 +33,20 @@ for tool in uv clang iconutil codesign install_name_tool otool ditto hdiutil pkg
   fi
 done
 
+# Identidad de firma estable (si existe) para conservar permisos TCC entre actualizaciones.
+# Puedes forzarla con: CODESIGN_IDENTITY="Mi Certificado" ./scripts/build_macos_pkg.sh
+CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-}"
+if [[ -z "${CODESIGN_IDENTITY}" ]]; then
+  if security find-identity -v -p codesigning 2>/dev/null | grep -q '"COMPUTER Local Signing"'; then
+    CODESIGN_IDENTITY="COMPUTER Local Signing"
+  fi
+fi
+if [[ -n "${CODESIGN_IDENTITY}" ]]; then
+  echo "Firma estable: ${CODESIGN_IDENTITY}"
+else
+  echo "Firma ad-hoc (los permisos TCC podrían pedirse de nuevo tras actualizar)"
+fi
+
 echo "== COMPUTER ${VERSION} (${ARCH}) =="
 echo "[1/8] Preparando Python ${PYTHON_VERSION} gestionado por uv..."
 uv python install "${PYTHON_VERSION}" >/dev/null
@@ -395,8 +409,13 @@ assert assets.exists(), f"Falta asset empaquetado: {assets}"
 print("  importaciones OK")
 PYEOF
 
-codesign --force --deep --sign - "${APP_BUNDLE}"
-codesign --verify --deep --strict "${APP_BUNDLE}"
+if [[ -n "${CODESIGN_IDENTITY}" ]]; then
+  codesign --force --deep --sign "${CODESIGN_IDENTITY}" "${APP_BUNDLE}"
+  codesign --verify --deep --strict "${APP_BUNDLE}"
+else
+  codesign --force --deep --sign - "${APP_BUNDLE}"
+  codesign --verify --deep --strict "${APP_BUNDLE}"
+fi
 
 echo "[7/8] Creando DMG de instalación..."
 DMG_DIR="${BUILD_ROOT}/dmg"
