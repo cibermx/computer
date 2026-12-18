@@ -116,6 +116,20 @@ def test_fit_calibration_rejects_bad_or_non_improving_fit() -> None:
     assert "escala" in fit2.reason
 
 
+def test_fit_calibration_rejects_outlier_that_breaks_good_samples() -> None:
+    # Caso real observado: 3 esquinas casi perfectas y una esquina desviada.
+    # El ajuste anterior las movía a todas y rompía la precisión interior.
+    samples = [
+        (100.0, 100.0, 97.0, 103.0),
+        (900.0, 100.0, 900.0, 144.0),
+        (900.0, 900.0, 899.0, 901.0),
+        (100.0, 900.0, 99.0, 899.0),
+    ]
+    fit = fit_calibration(samples, 3840, 2160)
+    assert fit.accepted is False
+    assert "precisas" in fit.reason or "insuficiente" in fit.reason
+
+
 def test_apply_calibration_and_distance() -> None:
     class Cal:
         enabled = True

@@ -131,9 +131,12 @@ def fit_calibration(
     elif not (0.5 <= x_scale <= 2.0 and 0.5 <= y_scale <= 2.0):
         accepted = False
         reason = f"escala fuera de rango (x={x_scale:.2f}, y={y_scale:.2f})"
-    elif mean_before > 10.0 and mean_after >= mean_before * 0.98:
+    elif any(a > b * 1.15 + 8.0 for a, b in zip(after, before)):
         accepted = False
-        reason = "el ajuste no mejora el error"
+        reason = "el ajuste empeora muestras que ya eran precisas"
+    elif mean_before > 10.0 and mean_after > mean_before * 0.75:
+        accepted = False
+        reason = "la mejora del error es insuficiente"
     elif mean_after > mean_before + 1.0:
         accepted = False
         reason = "el ajuste no mejora el error"
