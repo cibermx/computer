@@ -10,7 +10,7 @@ Demonio local para macOS que combina escucha por micrófono filtrada localmente,
 
 - **Modo en espera (`IDLE`)**: solo ejecuta detección local de voz (VAD) y transcripción local (Whisper). No envía capturas de pantalla ni audio a la IA.
 - **Activación por voz**: al detectar la palabra clave configurable (por defecto `computer`), reproduce el tono estilo LCARS, extrae la orden y pasa a modo activo.
-- **Modo activo (`ACTIVE`)**: captura la pantalla periódicamente, envía la imagen a la IA de visión (por defecto `Qwen4` en `http://127.0.0.1:8080/v1`) y ejecuta acciones de mouse, teclado, apertura de apps o voz (`say`) hasta completar la orden o recibir una orden de parada.
+- **Modo activo (`ACTIVE`)**: captura la pantalla a resolución nativa (`screen.max_width: 0`, se ajusta automáticamente al tamaño de la pantalla o de la capturadora; puedes poner un límite en píxeles si quieres imágenes más livianas), envía la imagen a la IA de visión (por defecto `Qwen4` en `http://127.0.0.1:8080/v1`) y ejecuta acciones de mouse, teclado, apertura de apps o voz (`say`) hasta completar la orden o recibir una orden de parada.
 - **Seguridad**: incluye atajo global de parada de emergencia (`Cmd+Shift+Esc`), parada por esquina superior izquierda del mouse y modo simulación (`--dry-run`).
 - **Manos remotas (opcional)**: controla otro computador usando una capturadora de pantalla UVC/HDMI (ffmpeg) y el puente HID Bridge (`http://hidbridge.local`). Se activa o desactiva por voz diciendo `COMPUTER, MANOS REMOTAS` (alterna) o `COMPUTER, MANOS LOCALES` (vuelve al control local). La IA, la memoria, el overlay y la voz siguen ejecutándose localmente; solo cambian la pantalla que se observa y el mouse/teclado que se mueven.
 

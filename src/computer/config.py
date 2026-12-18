@@ -29,7 +29,8 @@ class AIConfig(BaseModel):
 
 class ScreenConfig(BaseModel):
     monitor_index: int = 1
-    max_width: int = 1280
+    # 0 = resolución nativa de la pantalla/capturadora (se ajusta automáticamente); >0 = ancho máximo
+    max_width: int = 0
     image_format: Literal["jpeg", "png"] = "jpeg"
     jpeg_quality: int = Field(default=75, ge=20, le=100)
 

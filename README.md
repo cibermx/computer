@@ -10,7 +10,7 @@ Local macOS daemon that combines locally filtered microphone wake-word listening
 
 - **Idle mode (`IDLE`)**: only runs local voice activity detection (VAD) and local Whisper transcription. No screenshots or audio are sent to the AI.
 - **Voice activation**: when the configurable wake word (default `computer`) is detected, it plays an LCARS-style tone, extracts the command, and switches to active mode.
-- **Active mode (`ACTIVE`)**: periodically captures the screen, sends the image to the vision AI (default `Qwen4` at `http://127.0.0.1:8080/v1`), and executes mouse, keyboard, app-opening, or speech (`say`) actions until the command is completed or a stop order is received.
+- **Active mode (`ACTIVE`)**: periodically captures the screen at native resolution (`screen.max_width: 0`, automatically matching the display/capture card; set a pixel cap if you want smaller images), sends the image to the vision AI (default `Qwen4` at `http://127.0.0.1:8080/v1`), and executes mouse, keyboard, app-opening, or speech (`say`) actions until the command is completed or a stop order is received.
 - **Safety**: includes a global emergency-stop hotkey (`Cmd+Shift+Esc`), a top-left mouse-corner failsafe, and a dry-run mode (`--dry-run`).
 - **Remote hands (optional)**: controls another computer through a UVC/HDMI screen capture card (ffmpeg) and an HID Bridge (`http://hidbridge.local`). Toggle by voice with `COMPUTER, MANOS REMOTAS` (toggles) or `COMPUTER, MANOS LOCALES` (back to local control). The AI, memory, overlay, and voice still run locally; only the observed screen and the mouse/keyboard target change.
 

@@ -23,8 +23,9 @@ ai:
 screen:
   # Monitor a capturar (1 = monitor principal, 0 = todos los monitores combinados)
   monitor_index: 1
-  # Ancho máximo de la imagen enviada a la IA (mantiene relación de aspecto)
-  max_width: 1280
+  # Ancho máximo de la imagen enviada a la IA. 0 = resolución nativa de la pantalla
+  # (se ajusta automáticamente: 4K -> 3840x2160, capturadora -> su resolución). >0 = límite en px.
+  max_width: 0
   # Formato de compresión: "jpeg" o "png"
   image_format: "jpeg"
   jpeg_quality: 75
