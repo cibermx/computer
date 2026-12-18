@@ -127,22 +127,28 @@ La arquitectura del paquete corresponde al Mac que lo construye (por defecto `ar
    uv run computer doctor
    ```
 
-2. Prueba la visión de la IA con una captura real:
+2. Guarda una captura reciente (exactamente lo que vería la IA) y opcionalmente ábrela:
+   ```bash
+   uv run computer screenshot
+   # -> ~/.config/computer/last_capture.jpg (usa -o RUTA o --remote para la capturadora)
+   ```
+
+3. Prueba la visión de la IA con una captura real:
    ```bash
    uv run computer test-vision "Describe brevemente qué aparece en la pantalla"
    ```
 
-3. Ejecuta una orden directa desde consola:
+4. Ejecuta una orden directa desde consola:
    ```bash
    uv run computer once "Abre Safari"
    ```
 
-4. Inicia el demonio en terminal:
+5. Inicia el demonio en terminal:
    ```bash
    uv run computer run
    ```
 
-5. Inicia el demonio con ícono en la barra de menú de macOS:
+6. Inicia el demonio con ícono en la barra de menú de macOS:
    ```bash
    uv run computer menubar
    ```

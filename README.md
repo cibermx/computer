@@ -127,22 +127,28 @@ The package architecture matches the Mac that builds it (default `arm64`). The b
    uv run computer doctor
    ```
 
-2. Test AI vision with a real screenshot:
+2. Save a recent screenshot (exactly what the AI would see) and optionally open it:
+   ```bash
+   uv run computer screenshot
+   # -> ~/.config/computer/last_capture.jpg (use -o PATH or --remote for the capture card)
+   ```
+
+3. Test AI vision with a real screenshot:
    ```bash
    uv run computer test-vision "Briefly describe what appears on the screen"
    ```
 
-3. Run a single command from the CLI:
+4. Run a single command from the CLI:
    ```bash
    uv run computer once "Open Safari"
    ```
 
-4. Start the daemon in the terminal:
+5. Start the daemon in the terminal:
    ```bash
    uv run computer run
    ```
 
-5. Start the daemon with a menu bar icon:
+6. Start the daemon with a menu bar icon:
    ```bash
    uv run computer menubar
    ```
