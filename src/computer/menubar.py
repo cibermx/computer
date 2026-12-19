@@ -33,6 +33,16 @@ _FLY_FRAMES = [
 _MAX_STEPS_PRESETS = (10, 20, 30, 50, 75, 100, 150, 200, 300, 500)
 _PREVIEW_WIDTH_PRESETS = (320, 480, 640, 800, 1000, 1280, 1600)
 _CAPTURE_WIDTH_PRESETS = (0, 2560, 1920, 1280)
+_VOICE_LANGUAGE_PRESETS = (
+    ("auto", "Automático"),
+    ("es", "Español"),
+    ("en", "Inglés"),
+)
+_VOICE_MODEL_PRESETS = (
+    ("mlx-community/whisper-small-mlx", "Rápido — small"),
+    ("mlx-community/whisper-medium-mlx", "Equilibrado — medium"),
+    ("mlx-community/whisper-large-v3-turbo", "Preciso — large-v3-turbo"),
+)
 
 _STATE_TITLES: dict[DaemonState, str] = {
     DaemonState.IDLE: "",
@@ -109,6 +119,24 @@ class ComputerMenuBarApp(rumps.App):
             )
             self._capture_size_choices[width] = capture_item
             self._capture_size_item.add(capture_item)
+        self._voice_language_item = rumps.MenuItem("Idioma de voz")
+        self._voice_language_choices: dict[str, rumps.MenuItem] = {}
+        for lang_value, lang_label in _VOICE_LANGUAGE_PRESETS:
+            item = rumps.MenuItem(
+                lang_label,
+                callback=self._make_voice_language_callback(lang_value),
+            )
+            self._voice_language_choices[lang_value] = item
+            self._voice_language_item.add(item)
+        self._voice_model_item = rumps.MenuItem("Modelo de voz")
+        self._voice_model_choices: dict[str, rumps.MenuItem] = {}
+        for model_value, model_label in _VOICE_MODEL_PRESETS:
+            item = rumps.MenuItem(
+                model_label,
+                callback=self._make_voice_model_callback(model_value),
+            )
+            self._voice_model_choices[model_value] = item
+            self._voice_model_item.add(item)
         self._ax_item = rumps.MenuItem(
             "Autorizar mouse y teclado...",
             callback=self._on_request_accessibility,
@@ -130,6 +158,8 @@ class ComputerMenuBarApp(rumps.App):
             rumps.MenuItem("URL de la IA...", callback=self._on_edit_ai_url),
             rumps.MenuItem("Token / API Key de la IA...", callback=self._on_edit_ai_token),
             rumps.MenuItem("Modelo de IA...", callback=self._on_edit_ai_model),
+            self._voice_language_item,
+            self._voice_model_item,
             None,
             rumps.MenuItem("IP / URL del HID remoto...", callback=self._on_edit_remote_hid_url),
             rumps.MenuItem("Seleccionar capturadora remota...", callback=self._on_select_remote_capture),
@@ -284,6 +314,26 @@ class ComputerMenuBarApp(rumps.App):
         for value, item in self._capture_size_choices.items():
             label = "Nativa (pantalla)" if value == 0 else f"{value} px"
             item.title = f"✓ {label}" if value == capture_width else label
+        raw_language = str(self._daemon.config.audio.language or "auto").lower()
+        if raw_language in {"auto", "automatic", "automático", "automatico"}:
+            active_language = "auto"
+        else:
+            active_language = raw_language
+        for value, (_, label) in zip(
+            (v for v, _ in _VOICE_LANGUAGE_PRESETS),
+            _VOICE_LANGUAGE_PRESETS,
+        ):
+            item = self._voice_language_choices.get(value)
+            if item is not None:
+                item.title = f"✓ {label}" if value == active_language else label
+        current_model = self._daemon.config.audio.stt_model
+        for value, (_, label) in zip(
+            (v for v, _ in _VOICE_MODEL_PRESETS),
+            _VOICE_MODEL_PRESETS,
+        ):
+            item = self._voice_model_choices.get(value)
+            if item is not None:
+                item.title = f"✓ {label}" if value == current_model else label
         self._drain_chat_events()
         self._sync_calibration()
         self._ui_tick += 1
@@ -906,6 +956,27 @@ class ComputerMenuBarApp(rumps.App):
             applied = self._daemon.update_preview_max_width(width)
             save_config(self._daemon.config, self._config_path)
             self._notify("Tamaño de vista previa", f"{applied} px")
+
+        return _callback
+
+    def _make_voice_language_callback(self, language: str):
+        def _callback(_sender) -> None:
+            applied = self._daemon.update_voice_language(language)
+            save_config(self._daemon.config, self._config_path)
+            label = "Automático" if applied == "auto" else applied
+            self._notify("Idioma de voz", label)
+
+        return _callback
+
+    def _make_voice_model_callback(self, model: str):
+        def _callback(_sender) -> None:
+            try:
+                applied = self._daemon.update_stt_model(model)
+            except Exception as exc:
+                self._notify("Error modelo de voz", str(exc))
+                return
+            save_config(self._daemon.config, self._config_path)
+            self._notify("Modelo de voz", f"{applied} — cargando en segundo plano")
 
         return _callback
 

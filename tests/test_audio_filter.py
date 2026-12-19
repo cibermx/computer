@@ -114,6 +114,26 @@ def test_early_wake_only_flushes_before_full_silence(monkeypatch) -> None:
     assert transcripts == [("Computer.", True)]
 
 
+def test_auto_language_omits_language_and_fixed_language_is_sent(monkeypatch) -> None:
+    captured: list[dict] = []
+
+    def fake_transcribe(audio, **kwargs):
+        captured.append(kwargs)
+        return {"text": "hola"}
+
+    fake_module = types.SimpleNamespace(transcribe=fake_transcribe)
+    monkeypatch.setitem(sys.modules, "mlx_whisper", fake_module)
+    audio = np.ones(1600, dtype=np.float32)
+
+    stt_auto = LocalSTT(AudioConfig(language="auto"))
+    assert stt_auto.transcribe(audio) == "hola"
+    assert "language" not in captured[-1]
+
+    stt_es = LocalSTT(AudioConfig(language="es"))
+    assert stt_es.transcribe(audio) == "hola"
+    assert captured[-1]["language"] == "es"
+
+
 def test_stt_warmup_calls_backend(monkeypatch) -> None:
     calls = {"n": 0}
 

@@ -182,6 +182,12 @@ class LocalSTT:
                 return self._transcribe_openai_api(audio_f32)
         raise ValueError(f"Backend STT no soportado: {backend}")
 
+    def _resolved_language(self) -> str | None:
+        lang = (self._config.language or "").strip().lower()
+        if not lang or lang in {"auto", "automatic", "automático", "automatico"}:
+            return None
+        return lang
+
     def _transcribe_mlx(self, audio_f32: np.ndarray) -> str:
         import mlx_whisper
 
@@ -192,8 +198,9 @@ class LocalSTT:
             "verbose": False,
             "condition_on_previous_text": False,
         }
-        if self._config.language:
-            kwargs["language"] = self._config.language
+        language = self._resolved_language()
+        if language:
+            kwargs["language"] = language
         result = mlx_whisper.transcribe(audio_f32, **kwargs)
         return str(result.get("text", "")).strip()
 
@@ -208,7 +215,7 @@ class LocalSTT:
             )
         segments, _ = self._faster_model.transcribe(
             audio_f32,
-            language=self._config.language,
+            language=self._resolved_language(),
             vad_filter=False,
             condition_on_previous_text=False,
         )
@@ -236,8 +243,9 @@ class LocalSTT:
         buf.name = "audio.wav"
 
         kwargs: dict = {"model": self._config.stt_model, "file": buf}
-        if self._config.language:
-            kwargs["language"] = self._config.language
+        language = self._resolved_language()
+        if language:
+            kwargs["language"] = language
         resp = self._openai_client.audio.transcriptions.create(**kwargs)
         return str(getattr(resp, "text", "")).strip()
 
@@ -317,6 +325,12 @@ class AudioListener:
         self._stream.start()
         self._thread = threading.Thread(target=self._run_loop, name="computer-audio", daemon=True)
         self._thread.start()
+        self.prewarm_stt()
+
+    def prewarm_stt(self) -> None:
+        """Carga (o recarga) el modelo STT en segundo plano."""
+        if not self._config.enabled:
+            return
         threading.Thread(
             target=self._warmup_stt,
             name="computer-stt-warmup",

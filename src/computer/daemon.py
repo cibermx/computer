@@ -515,6 +515,30 @@ class ComputerDaemon:
         cal.last_error_px = 0.0
         self._log("Calibración restablecida a vainilla (sin corrección de coordenadas).")
 
+    def update_voice_language(self, language: str | None) -> str:
+        raw = "" if language is None else str(language).strip().lower()
+        if not raw or raw in {"auto", "automatic", "automático", "automatico"}:
+            value = "auto"
+        else:
+            value = raw
+        self.config.audio.language = value
+        self._log(f"Idioma de voz actualizado: {value}")
+        return value
+
+    def update_stt_model(self, model: str) -> str:
+        value = str(model or "").strip()
+        if not value:
+            raise ValueError("El modelo de voz no puede estar vacío.")
+        self.config.audio.stt_model = value
+        self.config.audio.stt_backend = "mlx"
+        self._log(f"Modelo de voz actualizado: {value} (se cargará en segundo plano)")
+        if hasattr(self, "_audio") and self._audio is not None:
+            try:
+                self._audio.prewarm_stt()
+            except Exception as exc:
+                logger.debug("No se pudo precargar el nuevo modelo de voz: %s", exc)
+        return value
+
     def update_screen_max_width(self, max_width: int) -> int:
         value = max(0, int(max_width))
         self.config.screen.max_width = value

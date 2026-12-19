@@ -28,6 +28,12 @@ Demonio local para macOS que combina escucha por micrófono filtrada localmente,
 - La vista previa en vivo de la capturadora se muestra en una ventana acoplada al overlay y su tamaño se ajusta desde el menú `Vista previa: N px`.
 - Si el HID no expone `drag`, esa acción devuelve un aviso a la IA para que use clics/teclado; `open_app` y `open_url` se envían al equipo remoto con atajos de Windows (`Win+S` / `Win+R`).
 
+## Idioma y modelo de voz
+
+- En **Configuración → Idioma de voz** puedes elegir `Automático` (detección de idioma de Whisper), `Español (es)` o `Inglés (en)`.
+- En **Configuración → Modelo de voz** puedes cambiar entre modelos MLX Whisper: `small` (rápido), `medium` (equilibrado) y `large-v3-turbo` (más preciso para español). Al elegir un modelo se precarga en segundo plano.
+- Si hablas principalmente español, `es` fijo + `large-v3-turbo` suele transcribir mucho mejor que `small`, manteniendo la misma tolerancia de palabra clave.
+
 ## Chat escrito
 
 - En el menú de la barra hay **Mostrar chat**.

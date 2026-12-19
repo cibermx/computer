@@ -289,6 +289,21 @@ def test_draw_overlay_uses_long_default_duration() -> None:
     assert calls[-1][2]["duration_s"] == 20.0
 
 
+def test_daemon_voice_language_and_model_updates() -> None:
+    daemon, _logs = _bare_daemon()
+    assert daemon.update_voice_language("auto") == "auto"
+    assert daemon.config.audio.language == "auto"
+    assert daemon.update_voice_language("es") == "es"
+    assert daemon.config.audio.language == "es"
+    assert daemon.update_voice_language(None) == "auto"
+    daemon.config.audio.stt_backend = "faster-whisper"
+    assert daemon.update_stt_model("mlx-community/whisper-large-v3-turbo") == (
+        "mlx-community/whisper-large-v3-turbo"
+    )
+    assert daemon.config.audio.stt_backend == "mlx"
+    assert daemon.config.audio.stt_model == "mlx-community/whisper-large-v3-turbo"
+
+
 def test_daemon_update_screen_max_width() -> None:
     daemon, _logs = _bare_daemon()
     assert daemon.update_screen_max_width(1920) == 1920
