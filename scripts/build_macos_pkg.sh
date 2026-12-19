@@ -413,6 +413,44 @@ PYEOF
 find "${APP_BUNDLE}" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
 find "${APP_BUNDLE}" -type f -name "*.pyc" -delete 2>/dev/null || true
 
+# Sanear rutas absolutas del equipo de build en archivos de texto (shebangs,
+# metadatos del wheel y sysconfig). No toca binarios.
+"${PY_HOME}/bin/python3.13" - "${APP_BUNDLE}" "${BUILD_ROOT}" "${PROJECT_DIR}" "${HOME}" <<'PYEOF'
+import sys
+from pathlib import Path
+
+bundle, build_root, project_dir, home_dir = sys.argv[1:5]
+replacements = sorted(
+    [
+        (build_root, "/Applications/COMPUTER.app"),
+        (project_dir, "/opt/computer"),
+        (home_dir, "/Users/computer"),
+    ],
+    key=lambda item: len(item[0]),
+    reverse=True,
+)
+needles = [old.encode("utf-8") for old, _ in replacements if old]
+for path in Path(bundle).rglob("*"):
+    if not path.is_file() or path.is_symlink():
+        continue
+    try:
+        data = path.read_bytes()
+    except OSError:
+        continue
+    if b"\x00" in data or not any(needle in data for needle in needles):
+        continue
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        continue
+    for old, new in replacements:
+        text = text.replace(old, new)
+    encoded = text.encode("utf-8")
+    if encoded != data:
+        path.write_bytes(encoded)
+print("  rutas saneadas")
+PYEOF
+
 if [[ -n "${CODESIGN_IDENTITY}" ]]; then
   codesign --force --deep --sign "${CODESIGN_IDENTITY}" "${APP_BUNDLE}"
   codesign --verify --deep --strict "${APP_BUNDLE}"
