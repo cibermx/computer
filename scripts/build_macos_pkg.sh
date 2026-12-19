@@ -451,6 +451,11 @@ for path in Path(bundle).rglob("*"):
 print("  rutas saneadas")
 PYEOF
 
+# El script de saneado ejecuta Python desde el bundle y puede recrear bytecode:
+# eliminarlo de nuevo para no dejar rutas absolutas compiladas.
+find "${APP_BUNDLE}" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+find "${APP_BUNDLE}" -type f -name "*.pyc" -delete 2>/dev/null || true
+
 if [[ -n "${CODESIGN_IDENTITY}" ]]; then
   codesign --force --deep --sign "${CODESIGN_IDENTITY}" "${APP_BUNDLE}"
   codesign --verify --deep --strict "${APP_BUNDLE}"
