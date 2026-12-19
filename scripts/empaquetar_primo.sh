@@ -5,7 +5,7 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DIST_DIR="${PROJECT_DIR}/dist"
 VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "${PROJECT_DIR}/src/computer/__init__.py")"
-VERSION="${VERSION:-0.2.0}"
+VERSION="${VERSION:-0.2.1}"
 ARCH="$(uname -m)"
 
 DMG="${DIST_DIR}/COMPUTER-${VERSION}-macOS-${ARCH}.dmg"

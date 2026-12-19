@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "computer"
-version = "0.2.0"
+version = "0.2.1"
 description = "COMPUTER: demonio local para macOS con escucha por voz filtrada, monitoreo de pantalla con IA de visión y control de mouse y teclado."
 readme = "README.md"
 requires-python = ">=3.11"

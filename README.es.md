@@ -136,9 +136,9 @@ Para generar un paquete instalable y autocontenido (Python 3.13, dependencias Py
 
 Genera en `dist/`:
 
-- `COMPUTER-0.2.0-macOS-arm64.dmg`: se abre y se arrastra `COMPUTER.app` a Aplicaciones.
-- `COMPUTER-0.2.0-macOS-arm64.pkg`: instalador con asistente que instala en `/Applications`.
-- `COMPUTER-0.2.0-macOS-arm64.sha256`: checksums de ambos paquetes.
+- `COMPUTER-0.2.1-macOS-arm64.dmg`: se abre y se arrastra `COMPUTER.app` a Aplicaciones.
+- `COMPUTER-0.2.1-macOS-arm64.pkg`: instalador con asistente que instala en `/Applications`.
+- `COMPUTER-0.2.1-macOS-arm64.sha256`: checksums de ambos paquetes.
 
 La arquitectura del paquete corresponde al Mac que lo construye (por defecto `arm64`). El paquete va firmado ad-hoc; para distribuirlo fuera de tu equipo a través de internet conviene firmarlo con Developer ID y notarizarlo con Apple.
 

@@ -136,9 +136,9 @@ To build a self-contained installable package (Python 3.13, Python dependencies,
 
 Outputs in `dist/`:
 
-- `COMPUTER-0.2.0-macOS-arm64.dmg`: open and drag `COMPUTER.app` to Applications.
-- `COMPUTER-0.2.0-macOS-arm64.pkg`: wizard installer that installs to `/Applications`.
-- `COMPUTER-0.2.0-macOS-arm64.sha256`: checksums for both packages.
+- `COMPUTER-0.2.1-macOS-arm64.dmg`: open and drag `COMPUTER.app` to Applications.
+- `COMPUTER-0.2.1-macOS-arm64.pkg`: wizard installer that installs to `/Applications`.
+- `COMPUTER-0.2.1-macOS-arm64.sha256`: checksums for both packages.
 
 The package architecture matches the Mac that builds it (default `arm64`). The bundle is ad-hoc signed; for public internet distribution it should be signed with an Apple Developer ID and notarized.
 
