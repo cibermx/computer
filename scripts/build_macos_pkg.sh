@@ -64,6 +64,9 @@ echo "[2/8] Copiando runtime Python autocontenido..."
 ditto "${PY_ROOT}" "${PY_HOME}"
 cp -L "${PY_HOME}/lib/libpython3.13.dylib" "${PY_FRAMEWORK}"
 install_name_tool -id "@rpath/libpython3.13.dylib" "${PY_FRAMEWORK}"
+# La copia de Resources conserva el install name original con la ruta del build;
+# neutralizarlo evita filtrar el nombre de usuario del equipo que compila.
+install_name_tool -id "@rpath/libpython3.13.dylib" "${PY_HOME}/lib/libpython3.13.dylib"
 # Quitar contenido no necesario en ejecución para aligerar el paquete
 rm -rf "${PY_HOME}/include" "${PY_HOME}/share" \
   "${PY_HOME}/lib/python3.13/test" \
