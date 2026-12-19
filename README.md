@@ -28,6 +28,12 @@ Local macOS daemon that combines locally filtered microphone wake-word listening
 - A live preview of the capture card is shown in an overlay window; its size is adjustable from the `Vista previa: N px` menu.
 - If the HID bridge does not expose `drag`, that action returns a notice to the AI to use clicks/keyboard instead; `open_app` and `open_url` are sent to the remote computer using Windows shortcuts (`Win+S` / `Win+R`).
 
+## Voice language and model
+
+- In **Configuración → Idioma de voz** you can choose `Automático` (Whisper language detection), `Español (es)`, or `Inglés (en)`.
+- In **Configuración → Modelo de voz** you can switch between MLX Whisper models: `small` (fast), `medium` (balanced), and `large-v3-turbo` (most accurate for Spanish). Selecting a model preloads it in the background.
+- For mostly Spanish speech, fixed `es` plus `large-v3-turbo` usually transcribes much better than `small` while keeping the same wake-word tolerance.
+
 ## Written chat
 
 - The menu bar includes **Mostrar chat** (Show chat).
