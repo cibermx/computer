@@ -409,6 +409,10 @@ assert assets.exists(), f"Falta asset empaquetado: {assets}"
 print("  importaciones OK")
 PYEOF
 
+# Eliminar bytecode compilado: evita rutas absolutas del equipo de build dentro de la app.
+find "${APP_BUNDLE}" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+find "${APP_BUNDLE}" -type f -name "*.pyc" -delete 2>/dev/null || true
+
 if [[ -n "${CODESIGN_IDENTITY}" ]]; then
   codesign --force --deep --sign "${CODESIGN_IDENTITY}" "${APP_BUNDLE}"
   codesign --verify --deep --strict "${APP_BUNDLE}"
